@@ -4,8 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Британский кот-колонизатор — Меню</title>
-<script src="https://unpkg.com /peerjs@1.5.4/dist/peerjs.min.js"></script>
-<style>
+  <style>
     * {
       box-sizing: border-box;
       margin: 0;
@@ -670,11 +669,125 @@
       joinStatusEl.textContent = '';
       modalJoin.classList.add('active');
     });
- document.getElementById('btn-close-join').addEventListener('click', () => {
-   AudioEngine.playClick();
-   if (!fpsModeActive) origLookAt(x, y, z);
+
+    document.getElementById('btn-close-join').addEventListener('click', () => {
+      AudioEngine.playClick();
+      modalJoin.classList.remove('active');
+    });
+
+    document.getElementById('btn-connect-friend').addEventListener('click', () => {
+      AudioEngine.playClick();
+      const targetId = document.getElementById('join-code-input').value.trim();
+      if (!targetId) {
+        joinStatusEl.style.color = '#f87171';
+        joinStatusEl.textContent = 'Введите код комнаты друга!';
+        return;
+      }
+      joinStatusEl.style.color = '#fbbf24';
+      joinStatusEl.textContent = 'Подключение к другу...';
+
+      if (peer) peer.destroy();
+      peer = new Peer();
+      peer.on('open', () => {
+        const conn = peer.connect(targetId);
+        conn.on('open', () => {
+          joinStatusEl.style.color = '#34d399';
+          joinStatusEl.textContent = 'Подключено!';
+          setTimeout(() => startSession('🤝 Запущен режим: Игра с другом'), 400);
+        });
+        conn.on('error', () => {
+          joinStatusEl.style.color = '#f87171';
+          joinStatusEl.textContent = 'Комната не найдена. Проверьте код.';
+        });
+      });
+    });
+
+    document.getElementById('btn-create').addEventListener('click', () => {
+      AudioEngine.playClick();
+      modalCreate.classList.add('active');
+      const shortCode = 'BRIT-CAT-' + Math.floor(1000 + Math.random() * 9000);
+      hostCodeEl.textContent = 'Создание...';
+
+      if (peer) peer.destroy();
+      peer = new Peer(shortCode);
+
+      peer.on('open', (id) => {
+        hostCodeEl.textContent = id;
+        hostStatusEl.style.color = '#34d399';
+        hostStatusEl.textContent = 'Комната создана! Ждём друга или жмите «Запуститься».';
+      });
+
+      peer.on('connection', () => {
+        hostStatusEl.style.color = '#34d399';
+        hostStatusEl.textContent = 'Друг зашёл в комнату!';
+      });
+
+      peer.on('error', () => {
+        hostCodeEl.textContent = shortCode;
+        hostStatusEl.style.color = '#fbbf24';
+        hostStatusEl.textContent = 'Комната готова.';
+      });
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      AudioEngine.playClick();
+      navigator.clipboard?.writeText(hostCodeEl.textContent);
+      hostStatusEl.textContent = 'Код скопирован!';
+    });
+
+    document.getElementById('btn-start-hosted').addEventListener('click', () => {
+      AudioEngine.playClick();
+      startSession('🏰 Комната запущена (' + hostCodeEl.textContent + ')');
+    });
+
+    document.getElementById('btn-close-create').addEventListener('click', () => {
+      AudioEngine.playClick();
+      modalCreate.classList.remove('active');
+    });
+
+    document.getElementById('btn-back-menu').addEventListener('click', () => {
+      AudioEngine.playClick();
+      launchBanner.classList.remove('active');
+      mainMenu.classList.remove('hidden');
+    });
+
+    // Анимация кота, корабля и камеры
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      catHero.position.y = 0.05 + Math.sin(t * 2.4) * 0.025;
+      headGroup.rotation.y = Math.sin(t * 1.1) * 0.14;
+      tail.rotation.z = Math.sin(t * 3.0) * 0.25;
+
+      shipGroup.position.y = -0.1 + Math.sin(t * 1.8) * 0.12;
+      shipGroup.rotation.z = Math.sin(t * 1.5) * 0.04;
+
+            if (!window.inFPS) {
+        camera.position.x = 2.6 + Math.sin(t * 0.35) * 0.85;
+        camera.position.y = 2.3 + Math.cos(t * 0.5) * 0.15;
+        camera.position.z = 5.1 + Math.cos(t * 0.35) * 0.45;
+        camera.lookAt(0.3, 1.85, 0.2);
+      }
 
 
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+              (function initLondonExpansion() {
+      const origLookAt = camera.lookAt.bind(camera);
+      let fpsModeActive = false;
+      camera.lookAt = function(x, y, z) {
+        if (!fpsModeActive) origLookAt(x, y, z);
+      };
 
       const extraCss = document.createElement('style');
       extraCss.textContent = `
@@ -11415,217 +11528,78 @@
         });
         renderLobbyRosterUI();
       }
-      // Настройки STUN/TURN для стабильного соединения через интернет
-      const PEER_ONLINE_CFG = {
-        debug: 1,
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google' + '.com:19302' },
-            { urls: 'stun:stun1.l.google' + '.com:19302' },
-            {
-              urls: 'turn:openrelay.metered' + '.ca:80',
-              username: 'openrelayproject',
-              credential: 'openrelayproject'
-            },
-            {
-              urls: 'turn:openrelay.metered' + '.ca:443',
-              username: 'openrelayproject',
-              credential: 'openrelayproject'
-            }
-          ]
-        }
-      };
 
-      let netPeer = null;
-      const netConns = {};
-      const remoteCats = {};
-      let posSyncTimer = null;
-
-      function sendToAllPeers(payload) {
-        payload.senderId = myLobbyId;
-        Object.values(netConns).forEach(c => {
-          if (c && c.open) c.send(payload);
-        });
-      }
-
-      function broadcastLobbyState() {
-        const me = getSelfInfo();
-        lobbyState.members[myLobbyId] = { nick: me.nick, ava: me.ava, isHost: lobbyState.isHost };
-        sendToAllPeers({
-          type: 'lobby_hello',
-          sender: lobbyState.members[myLobbyId],
-          friendlyFire: lobbyState.isHost ? lobbyState.friendlyFire : undefined
-        });
-        renderLobbyRosterUI();
-      }
-
-      function updateOrSpawnRemoteCat(id, data) {
-        if (typeof scene === 'undefined' || typeof catHero === 'undefined') return;
-        let mesh = remoteCats[id];
-        if (!mesh) {
-          mesh = catHero.clone();
-          mesh.name = 'online_friend_' + id;
-          mesh.visible = true;
-          mesh.scale.set(0.68, 0.68, 0.68);
-          scene.add(mesh);
-          remoteCats[id] = mesh;
-        }
-        mesh.visible = true;
-        mesh.position.set(data.x, data.y - 1.15, data.z);
-        mesh.rotation.y = (data.yaw || 0) + Math.PI;
-      }
-
-      function handleNetworkPacket(msg, conn) {
-        if (!msg || msg.senderId === myLobbyId) return;
-        if (msg.senderId && conn) netConns[msg.senderId] = conn;
-
-        if (msg.type === 'lobby_hello') {
-          const isNew = !lobbyState.members[msg.senderId];
-          lobbyState.members[msg.senderId] = msg.sender;
-          if (typeof msg.friendlyFire === 'boolean' && !lobbyState.isHost) {
-            lobbyState.friendlyFire = msg.friendlyFire;
-          }
-          renderLobbyRosterUI();
-          if (isNew) broadcastLobbyState();
-        } else if (msg.type === 'ff_toggle') {
-          lobbyState.friendlyFire = !!msg.enabled;
-          renderLobbyRosterUI();
-        } else if (msg.type === 'launch_match') {
-          lobbyState.friendlyFire = !!msg.friendlyFire;
-          triggerSimultaneousStart(lobbyState.activeRoom);
-        } else if (msg.type === 'pos_sync') {
-          if (window.inFPS) updateOrSpawnRemoteCat(msg.senderId, msg);
-        } else if (msg.type === 'ff_hit' && lobbyState.friendlyFire && window.inFPS) {
-          if (window.SeaLifeState) {
-            window.SeaLifeState.hp = Math.max(0, window.SeaLifeState.hp - (msg.dmg || 25));
-            showFFAlert(`💥 В вас попал тиммейт ${msg.attacker}! Здоровье: ${window.SeaLifeState.hp}%`);
-            if (window.SeaLifeState.hp <= 0) {
-              showFFAlert(`💀 Вас убил тиммейт ${msg.attacker}! Возрождение в порту...`);
-              window.SeaLifeState.hp = 100;
-              camera.position.set(0.0, 2.15, 38.0);
-            }
-          }
-        }
-      }
-
-      function setupPeerConnection(conn) {
-        conn.on('open', () => {
-          netConns[conn.peer] = conn;
-          const joinSt = document.getElementById('uf-join-status');
-          if (joinSt && !lobbyState.isHost) {
-            joinSt.style.color = '#34d399';
-            joinSt.textContent = `✅ Подключено к комнате ${lobbyState.activeRoom}! Ждите старт хоста.`;
-          }
-          broadcastLobbyState();
-        });
-
-        conn.on('data', (data) => handleNetworkPacket(data, conn));
-
-        conn.on('close', () => {
-          Object.keys(lobbyState.members).forEach(mid => {
-            if (netConns[mid] === conn) {
-              delete lobbyState.members[mid];
-              delete netConns[mid];
-              if (remoteCats[mid] && typeof scene !== 'undefined') {
-                scene.remove(remoteCats[mid]);
-                delete remoteCats[mid];
-              }
-            }
-          });
-          renderLobbyRosterUI();
-        });
-      }
       function bindLobbyChannel(code, asHost) {
-        if (!code || typeof Peer === 'undefined') return;
+        if (!code) return;
         lobbyState.activeRoom = code;
         lobbyState.isHost = asHost;
         lobbyState.members = {};
         const me = getSelfInfo();
         lobbyState.members[myLobbyId] = { nick: me.nick, ava: me.ava, isHost: asHost };
 
-        if (netPeer) {
-          try { netPeer.destroy(); } catch (e) {}
-        }
+        if (lobbyState.channel) lobbyState.channel.close();
+        lobbyState.channel = new BroadcastChannel('brit_lobby_room_' + code);
 
-        const roomPeerId = 'BRIT-LOBBY-' + code;
-        netPeer = asHost ? new Peer(roomPeerId, PEER_ONLINE_CFG) : new Peer(PEER_ONLINE_CFG);
+        lobbyState.channel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.senderId === myLobbyId) return;
 
-        netPeer.on('open', () => {
-          const hostSt = document.getElementById('uf-host-status');
-          const joinSt = document.getElementById('uf-join-status');
-
-          if (asHost) {
-            if (hostSt) {
-              hostSt.style.color = '#34d399';
-              hostSt.textContent = `🌐 Онлайн-комната ${code} открыта! Передайте код другу.`;
+          if (msg.type === 'lobby_hello') {
+            const isNew = !lobbyState.members[msg.senderId];
+            lobbyState.members[msg.senderId] = msg.sender;
+            if (typeof msg.friendlyFire === 'boolean' && !lobbyState.isHost) {
+              lobbyState.friendlyFire = msg.friendlyFire;
             }
-          } else {
-            if (joinSt) {
-              joinSt.style.color = '#fbbf24';
-              joinSt.textContent = `⏳ Соединение с комнатой ${code}...`;
-            }
-            const conn = netPeer.connect(roomPeerId, { reliable: true });
-            setupPeerConnection(conn);
+            renderLobbyRosterUI();
+            if (isNew) broadcastLobbyState(); // Отвечаем новичку своим профилем
+          } else if (msg.type === 'ff_toggle') {
+            lobbyState.friendlyFire = !!msg.enabled;
+            renderLobbyRosterUI();
+          } else if (msg.type === 'launch_match') {
+            lobbyState.friendlyFire = !!msg.friendlyFire;
+            triggerSimultaneousStart(code);
           }
-          renderLobbyRosterUI();
-        });
+        };
 
-        netPeer.on('connection', (conn) => {
-          setupPeerConnection(conn);
-        });
-
-        netPeer.on('error', (err) => {
-          const hostSt = document.getElementById('uf-host-status');
-          const joinSt = document.getElementById('uf-join-status');
-          if (asHost && hostSt) {
-            hostSt.style.color = '#f87171';
-            hostSt.textContent = `⚠️ Ошибка сети (${err.type}). Проверьте интернет.`;
-          } else if (!asHost && joinSt) {
-            joinSt.style.color = '#f87171';
-            joinSt.textContent = err.type === 'peer-unavailable'
-              ? `❌ Комната ${code} не найдена! Проверьте код.`
-              : `⚠️ Ошибка подключения: ${err.type}`;
-          }
-        });
-
-        if (!posSyncTimer) {
-          posSyncTimer = setInterval(() => {
-            if (window.inFPS && typeof camera !== 'undefined') {
-              sendToAllPeers({
-                type: 'pos_sync',
-                x: camera.position.x,
-                y: camera.position.y,
-                z: camera.position.z,
-                yaw: camera.rotation.y
-              });
-            }
-          }, 50);
-        }
+        renderLobbyRosterUI();
+        setTimeout(broadcastLobbyState, 120);
       }
-
+      // Синхронный запуск игры у всех участников лобби
       function triggerSimultaneousStart(code) {
         const modal = document.getElementById('unified-friend-modal');
         if (modal) {
           modal.classList.remove('active');
           modal.style.display = 'none';
         }
+        // Запускаем игру в мире Лондона и подключаем синхронизацию позиций
         if (oldHostStartBtn) oldHostStartBtn.click();
       }
 
+      // Переключатель «Огонь по своим» в лобби (доступен хосту)
       document.getElementById('lobby-ff-checkbox')?.addEventListener('change', (e) => {
         if (!lobbyState.isHost) return;
         lobbyState.friendlyFire = e.target.checked;
         renderLobbyRosterUI();
-        sendToAllPeers({ type: 'ff_toggle', enabled: lobbyState.friendlyFire });
+        if (lobbyState.channel) {
+          lobbyState.channel.postMessage({ type: 'ff_toggle', senderId: myLobbyId, enabled: lobbyState.friendlyFire });
+        }
       });
 
+      // Кнопка «🚀 Начать экспедицию» запускает игру у хоста и у всех подключённых тиммейтов!
       document.getElementById('lobby-launch-all-btn')?.addEventListener('click', () => {
         if (!lobbyState.isHost || !lobbyState.activeRoom) return;
         if (typeof AudioEngine !== 'undefined') AudioEngine.playClick();
-        sendToAllPeers({ type: 'launch_match', friendlyFire: lobbyState.friendlyFire });
+        if (lobbyState.channel) {
+          lobbyState.channel.postMessage({
+            type: 'launch_match',
+            senderId: myLobbyId,
+            friendlyFire: lobbyState.friendlyFire
+          });
+        }
         triggerSimultaneousStart(lobbyState.activeRoom);
       });
 
+      // Подключаем канал лобби при открытии вкладки «Создать игру»
       setInterval(() => {
         const modal = document.getElementById('unified-friend-modal');
         const idTxt = (document.getElementById('uf-host-id')?.textContent || '').trim().toUpperCase();
@@ -11633,8 +11607,9 @@
         if (modal && modal.style.display !== 'none' && isCreateVisible && idTxt.startsWith('CAT-') && lobbyState.activeRoom !== idTxt) {
           bindLobbyChannel(idTxt, true);
         }
-      }, 350);
+      }, 250);
 
+      // Когда друг нажимает «Подключиться к другу» — он заходит в лобби к хосту (без преждевременного старта!)
       if (oldConnectBtn) {
         oldConnectBtn.onclick = (e) => {
           e.preventDefault();
@@ -11644,16 +11619,17 @@
           const code = (document.getElementById('uf-join-input')?.value || '').trim().toUpperCase();
           const stEl = document.getElementById('uf-join-status');
           if (!code) {
-            if (stEl) {
-              stEl.style.color = '#f87171';
-              stEl.textContent = '⚠️ Введите ID комнаты (например, CAT-4821)!';
-            }
+            if (stEl) stEl.textContent = '⚠️ Введите ID комнаты (например, CAT-4821)!';
             return;
           }
+          if (stEl) stEl.textContent = `✅ Вы в лобби комнаты ${code}! Ожидайте старта от хоста.`;
           bindLobbyChannel(code, false);
         };
       }
 
+      // ========================================================
+      // МЕХАНИКА «ОГОНЬ ПО СВОИМ» (УРОН И УБИЙСТВО ТИММЕЙТА)
+      // ========================================================
       const ffNotice = document.createElement('div');
       ffNotice.style.cssText = 'position:fixed;top:24%;left:50%;transform:translateX(-50%);background:rgba(127,29,29,0.94);border:2px solid #f87171;color:#fecaca;padding:8px 18px;border-radius:12px;font-weight:900;font-size:14px;z-index:10015;display:none;pointer-events:none;';
       document.body.appendChild(ffNotice);
@@ -11666,8 +11642,33 @@
         ffBannerTimer = setTimeout(() => { ffNotice.style.display = 'none'; }, 1800);
       }
 
+      // Слушаем попадания по сети
+      setInterval(() => {
+        if (!lobbyState.channel || lobbyState.channel._ffHooked) return;
+        lobbyState.channel._ffHooked = true;
+        const prevHandler = lobbyState.channel.onmessage;
+        lobbyState.channel.onmessage = (ev) => {
+          if (prevHandler) prevHandler(ev);
+          const msg = ev.data;
+          if (!msg || msg.senderId === myLobbyId || !window.inFPS) return;
+
+          if (msg.type === 'ff_hit' && lobbyState.friendlyFire) {
+            if (window.SeaLifeState) {
+              window.SeaLifeState.hp = Math.max(0, window.SeaLifeState.hp - (msg.dmg || 25));
+              showFFAlert(`💥 В вас попал тиммейт ${msg.attacker}! Здоровье: ${window.SeaLifeState.hp}%`);
+              if (window.SeaLifeState.hp <= 0) {
+                showFFAlert(`💀 Вас убил тиммейт ${msg.attacker}! Возрождение в порту...`);
+                window.SeaLifeState.hp = 100;
+                camera.position.set(0.0, 2.15, 38.0);
+              }
+            }
+          }
+        };
+      }, 300);
+
+      // Выстрел на ЛКМ проверяет попадание в модель тиммейта, если включён «Огонь по своим»
       window.addEventListener('mousedown', (e) => {
-        if (e.button !== 0 || !window.inFPS || !lobbyState.friendlyFire) return;
+        if (e.button !== 0 || !window.inFPS || !lobbyState.friendlyFire || !lobbyState.channel) return;
         const bpOpen = document.getElementById('bp-modal')?.classList.contains('active');
         const setOpen = document.getElementById('modal-settings')?.classList.contains('active');
         if (bpOpen || setOpen) return;
@@ -11682,11 +11683,13 @@
             const dist = toMate.length();
             toMate.normalize();
 
+            // Если прицел наведён на тиммейта (dot > 0.97)
             if (rayDir.dot(toMate) > 0.97 && dist < 45) {
               const me = getSelfInfo();
               showFFAlert('🎯 Попадание по тиммейту! (-25 HP)');
-              sendToAllPeers({
+              lobbyState.channel.postMessage({
                 type: 'ff_hit',
+                senderId: myLobbyId,
                 attacker: me.nick,
                 dmg: 25
               });
@@ -11830,6 +11833,231 @@
       }
       liveSyncTick();
     })();
+<!-- === НАСТОЯЩИЙ ОНЛАЙН PEERJS ДЛЯ ЛОББИ === -->
+(function initRealOnlinePeerPatch() {
+  const PEER_CFG = {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google' + '.com:19302' },
+        { urls: 'stun:stun1.l.google' + '.com:19302' },
+        {
+          urls: 'turn:openrelay.metered' + '.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered' + '.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ]
+    }
+  };
+
+  let netPeer = null;
+  const netConns = {};
+  const remoteCats = {};
+  const myNetId = 'cat_' + Math.random().toString(36).slice(2, 8);
+  let activeRoom = '';
+  let isRoomHost = false;
+  let friendlyFire = false;
+  const members = {};
+
+  function getProfile() {
+    const nickEl = document.querySelector('#profile-nick-display, .profile-nick');
+    const nick = (nickEl && nickEl.textContent.trim()) || localStorage.getItem('brit_cat_nick') || 'Капитан Том';
+    return { nick, ava: '🐱' };
+  }
+
+  function sendAll(data) {
+    data.senderId = myNetId;
+    Object.values(netConns).forEach(c => {
+      if (c && c.open) c.send(data);
+    });
+  }
+
+  function updateLobbyUI() {
+    const listEl = document.getElementById('lobby-players-list');
+    const countEl = document.getElementById('lobby-count-title');
+    const roomEl = document.getElementById('lobby-room-badge');
+    const ffBox = document.getElementById('lobby-ff-checkbox');
+    const launchBtn = document.getElementById('lobby-launch-all-btn');
+    if (!listEl || !countEl) return;
+
+    const ids = Object.keys(members);
+    countEl.textContent = `👥 В лобби: ${ids.length} игр.`;
+    if (roomEl) roomEl.textContent = activeRoom ? `Онлайн: ${activeRoom}` : '';
+
+    listEl.innerHTML = ids.map(id => {
+      const m = members[id];
+      const tag = m.isHost ? '<span style="color:#fbbf24;font-size:11px;">[Хост]</span>' : '<span style="color:#4ade80;font-size:11px;">[Онлайн]</span>';
+      const me = id === myNetId ? ' <b>(Вы)</b>' : '';
+      return `<div style="background:#1e293b;padding:6px 10px;border-radius:8px;display:flex;justify-content:space-between;"><span>${m.ava} <b>${m.nick}</b>${me}</span>${tag}</div>`;
+    }).join('');
+
+    if (ffBox) {
+      ffBox.checked = friendlyFire;
+      ffBox.disabled = !isRoomHost;
+    }
+    if (launchBtn) {
+      launchBtn.disabled = !isRoomHost;
+      launchBtn.style.opacity = isRoomHost ? '1' : '0.65';
+      launchBtn.textContent = isRoomHost ? `🚀 Начать экспедицию (${ids.length} игр.)` : '⏳ Ожидание хоста...';
+    }
+  }
+  function syncProfile() {
+    const p = getProfile();
+    members[myNetId] = { nick: p.nick, ava: p.ava, isHost: isRoomHost };
+    sendAll({ type: 'hello', member: members[myNetId], ff: isRoomHost ? friendlyFire : undefined });
+    updateLobbyUI();
+  }
+
+  function startMatchNow() {
+    const modal = document.getElementById('unified-friend-modal');
+    if (modal) {
+      modal.classList.remove('active');
+      modal.style.display = 'none';
+    }
+    const startBtn = document.getElementById('uf-host-start');
+    if (startBtn) startBtn.click();
+  }
+
+  function hookConn(conn) {
+    conn.on('open', () => {
+      netConns[conn.peer] = conn;
+      const jSt = document.getElementById('uf-join-status');
+      if (jSt && !isRoomHost) {
+        jSt.style.color = '#34d399';
+        jSt.textContent = `✅ Подключено к ${activeRoom}! Ждите запуска хоста.`;
+      }
+      syncProfile();
+    });
+
+    conn.on('data', (msg) => {
+      if (!msg || msg.senderId === myNetId) return;
+      if (msg.senderId) netConns[msg.senderId] = conn;
+
+      if (msg.type === 'hello') {
+        const isNew = !members[msg.senderId];
+        members[msg.senderId] = msg.member;
+        if (typeof msg.ff === 'boolean' && !isRoomHost) friendlyFire = msg.ff;
+        updateLobbyUI();
+        if (isNew) syncProfile();
+      } else if (msg.type === 'ff') {
+        friendlyFire = !!msg.val;
+        updateLobbyUI();
+      } else if (msg.type === 'start') {
+        friendlyFire = !!msg.ff;
+        startMatchNow();
+      } else if (msg.type === 'pos' && window.inFPS && typeof scene !== 'undefined' && typeof catHero !== 'undefined') {
+        let m = remoteCats[msg.senderId];
+        if (!m) {
+          m = catHero.clone();
+          m.name = 'online_friend_' + msg.senderId;
+          m.scale.set(0.68, 0.68, 0.68);
+          scene.add(m);
+          remoteCats[msg.senderId] = m;
+        }
+        m.visible = true;
+        m.position.set(msg.x, msg.y - 1.15, msg.z);
+        m.rotation.y = (msg.yaw || 0) + Math.PI;
+      }
+    });
+
+    conn.on('close', () => {
+      Object.keys(members).forEach(k => {
+        if (netConns[k] === conn) {
+          delete members[k];
+          delete netConns[k];
+          if (remoteCats[k] && typeof scene !== 'undefined') {
+            scene.remove(remoteCats[k]);
+            delete remoteCats[k];
+          }
+        }
+      });
+      updateLobbyUI();
+    });
+  }
+
+  function openRoom(code, host) {
+    if (!code || typeof Peer === 'undefined') return;
+    activeRoom = code;
+    isRoomHost = host;
+    Object.keys(members).forEach(k => delete members[k]);
+    const p = getProfile();
+    members[myNetId] = { nick: p.nick, ava: p.ava, isHost: host };
+
+    if (netPeer) { try { netPeer.destroy(); } catch (e) {} }
+    const peerId = 'BRIT-CAT-NET-' + code;
+    netPeer = host ? new Peer(peerId, PEER_CFG) : new Peer(PEER_CFG);
+
+    netPeer.on('open', () => {
+      const hSt = document.getElementById('uf-host-status');
+      const jSt = document.getElementById('uf-join-status');
+      if (host && hSt) {
+        hSt.style.color = '#34d399';
+        hSt.textContent = `🌐 Онлайн-комната ${code} открыта! Ждём друга.`;
+      } else if (!host) {
+        if (jSt) { jSt.style.color = '#fbbf24'; jSt.textContent = `⏳ Подключение к ${code}...`; }
+        hookConn(netPeer.connect(peerId, { reliable: true }));
+      }
+      updateLobbyUI();
+    });
+
+    netPeer.on('connection', hookConn);
+
+    netPeer.on('error', (err) => {
+      const hSt = document.getElementById('uf-host-status');
+      const jSt = document.getElementById('uf-join-status');
+      if (host && hSt) { hSt.style.color = '#f87171'; hSt.textContent = `⚠️ Ошибка сети: ${err.type}`; }
+      if (!host && jSt) {
+        jSt.style.color = '#f87171';
+        jSt.textContent = err.type === 'peer-unavailable' ? `❌ Комната ${code} не найдена!` : `⚠️ Ошибка: ${err.type}`;
+      }
+    });
+  }
+
+  // Перехват открытия вкладки создания комнаты и кнопки подключения
+  setInterval(() => {
+    const modal = document.getElementById('unified-friend-modal');
+    const idTxt = (document.getElementById('uf-host-id')?.textContent || '').trim().toUpperCase();
+    const isCreate = document.getElementById('pane-friend-create')?.style.display !== 'none';
+    if (modal && modal.style.display !== 'none' && isCreate && idTxt.startsWith('CAT-') && activeRoom !== idTxt) {
+      openRoom(idTxt, true);
+    }
+
+    const joinBtn = document.getElementById('uf-connect-btn');
+    if (joinBtn && !joinBtn._netHooked) {
+      joinBtn._netHooked = true;
+      joinBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const code = (document.getElementById('uf-join-input')?.value || '').trim().toUpperCase();
+        if (code) openRoom(code, false);
+      }, true);
+    }
+
+    const launchBtn = document.getElementById('lobby-launch-all-btn');
+    if (launchBtn && !launchBtn._netHooked) {
+      launchBtn._netHooked = true;
+      launchBtn.addEventListener('click', (e) => {
+        if (!isRoomHost) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        sendAll({ type: 'start', ff: friendlyFire });
+        startMatchNow();
+      }, true);
+    }
+  }, 300);
+
+  // Передача координат кота 20 раз в секунду
+  setInterval(() => {
+    if (window.inFPS && typeof camera !== 'undefined') {
+      sendAll({ type: 'pos', x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camera.rotation.y });
+    }
+  }, 50);
+})();
  </script> 
 </body>
 </html>
