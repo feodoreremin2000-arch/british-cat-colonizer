@@ -12013,28 +12013,27 @@
         if (room.started && !started) startMatchNow();
       }
       updateLobbyUI();
-
-      // Обновляем 3D-котов друзей на карте
-      if (window.inFPS && room.positions && typeof scene !== 'undefined' && typeof catHero !== 'undefined') {
+      // Сохраняем целевые координаты друзей для плавного скольжения
+      if (window.inFPS && room.positions) {
         Object.keys(room.positions).forEach(id => {
           if (id === myNetId) return;
           const pos = room.positions[id];
           if (!pos || now - (pos.ts || 0) > 10000) return;
 
-          let m = remoteCats[id];
-          if (!m) {
-            m = catHero.clone();
+          if (!remoteCats[id] && typeof scene !== 'undefined' && typeof catHero !== 'undefined') {
+            const m = catHero.clone();
             m.name = 'online_friend_' + id;
             m.scale.set(0.68, 0.68, 0.68);
+            m.position.set(pos.x, pos.y - 1.15, pos.z);
             scene.add(m);
-            remoteCats[id] = m;
+            remoteCats[id] = { mesh: m, targetPos: new THREE.Vector3(pos.x, pos.y - 1.15, pos.z), targetYaw: (pos.yaw || 0) + Math.PI };
+          } else if (remoteCats[id]) {
+            remoteCats[id].targetPos.set(pos.x, pos.y - 1.15, pos.z);
+            remoteCats[id].targetYaw = (pos.yaw || 0) + Math.PI;
           }
-          m.visible = true;
-          m.position.set(pos.x, pos.y - 1.15, pos.z);
-          m.rotation.y = (pos.yaw || 0) + Math.PI;
         });
       }
-    }, 350);
+    }, 150); // Чаще опрашиваем базу (~7 раз в сек вместо 3)
 
     if (posTimer) clearInterval(posTimer);
     posTimer = setInterval(() => {
@@ -12052,8 +12051,39 @@
           ts: Date.now()
         });
       }
-    }, 250);
+    }, 120); // Отправляем позицию ~8 раз в секунду
   }
+
+  // Плавное 60 FPS движение друзей + скрытие береговых NPC (генерала Мура), когда корабль уплыл в море
+  (function smoothAndSeaCleanupLoop() {
+    requestAnimationFrame(smoothAndSeaCleanupLoop);
+
+    // 1. Плавное скольжение моделей друзей без рывков
+    Object.values(remoteCats).forEach(rc => {
+      if (rc && rc.mesh) {
+        rc.mesh.visible = true;
+        rc.mesh.position.lerp(rc.targetPos, 0.18);
+        // Плавный поворот
+        let diff = rc.targetYaw - rc.mesh.rotation.y;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        rc.mesh.rotation.y += diff * 0.2;
+      }
+    });
+
+    // 2. Если игрок далеко от берега Лондона (в открытом море) — прячем береговых NPC (Мура и др.)
+    if (window.inFPS && typeof camera !== 'undefined' && typeof scene !== 'undefined') {
+      const distFromPort = Math.hypot(camera.position.x, camera.position.z);
+      const isAtSea = distFromPort > 95 || (window.SeaLifeState && window.SeaLifeState.atSea);
+      scene.children.forEach(obj => {
+        if (!obj || obj === catHero || obj.name?.startsWith('online_friend_')) return;
+        const n = (obj.name || '').toLowerCase();
+        if (n.includes('mur') || n.includes('moor') || n.includes('general') || n.includes('npc') || n.includes('admiral')) {
+          obj.visible = !isAtSea;
+        }
+      });
+    }
+  })();
 
   setInterval(() => {
     const modal = document.getElementById('unified-friend-modal');
