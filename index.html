@@ -11833,36 +11833,17 @@
       }
       liveSyncTick();
     })();
-<!-- === НАСТОЯЩИЙ ОНЛАЙН PEERJS ДЛЯ ЛОББИ === -->
-(function initRealOnlinePeerPatch() {
-  const PEER_CFG = {
-    debug: 1,
-    config: {
-      iceServers: [
-        { urls: 'stun:stun.l.google' + '.com:19302' },
-        { urls: 'stun:stun1.l.google' + '.com:19302' },
-        {
-          urls: 'turn:openrelay.metered' + '.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered' + '.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        }
-      ]
-    }
-  };
-
-  let netPeer = null;
-  const netConns = {};
-  const remoteCats = {};
+(function initFirebaseOnlinePatch() {
+  const DB_URL = 'https://british-cat-colonizer-default-rtdb' + '.firebaseio.com';
   const myNetId = 'cat_' + Math.random().toString(36).slice(2, 8);
   let activeRoom = '';
   let isRoomHost = false;
   let friendlyFire = false;
-  const members = {};
+  let started = false;
+  let pollTimer = null;
+  let posTimer = null;
+  let members = {};
+  const remoteCats = {};
 
   function getProfile() {
     const nickEl = document.querySelector('#profile-nick-display, .profile-nick');
@@ -11870,11 +11851,34 @@
     return { nick, ava: '🐱' };
   }
 
-  function sendAll(data) {
-    data.senderId = myNetId;
-    Object.values(netConns).forEach(c => {
-      if (c && c.open) c.send(data);
-    });
+  async function fbPut(path, data) {
+    try {
+      await fetch(`${DB_URL}/${path}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+    } catch (e) {}
+  }
+
+  async function fbPatch(path, data) {
+    try {
+      await fetch(`${DB_URL}/${path}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+    } catch (e) {}
+  }
+
+  async function fbGet(path) {
+    try {
+      const res = await fetch(`${DB_URL}/${path}.json`);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
+    }
   }
 
   function updateLobbyUI() {
@@ -11887,7 +11891,7 @@
 
     const ids = Object.keys(members);
     countEl.textContent = `👥 В лобби: ${ids.length} игр.`;
-    if (roomEl) roomEl.textContent = activeRoom ? `Онлайн: ${activeRoom}` : '';
+    if (roomEl) roomEl.textContent = activeRoom ? `Firebase: ${activeRoom}` : '';
 
     listEl.innerHTML = ids.map(id => {
       const m = members[id];
@@ -11906,14 +11910,10 @@
       launchBtn.textContent = isRoomHost ? `🚀 Начать экспедицию (${ids.length} игр.)` : '⏳ Ожидание хоста...';
     }
   }
-  function syncProfile() {
-    const p = getProfile();
-    members[myNetId] = { nick: p.nick, ava: p.ava, isHost: isRoomHost };
-    sendAll({ type: 'hello', member: members[myNetId], ff: isRoomHost ? friendlyFire : undefined });
-    updateLobbyUI();
-  }
 
   function startMatchNow() {
+    if (started) return;
+    started = true;
     const modal = document.getElementById('unified-friend-modal');
     if (modal) {
       modal.classList.remove('active');
@@ -11922,141 +11922,147 @@
     const startBtn = document.getElementById('uf-host-start');
     if (startBtn) startBtn.click();
   }
-
-  function hookConn(conn) {
-    conn.on('open', () => {
-      netConns[conn.peer] = conn;
-      const jSt = document.getElementById('uf-join-status');
-      if (jSt && !isRoomHost) {
-        jSt.style.color = '#34d399';
-        jSt.textContent = `✅ Подключено к ${activeRoom}! Ждите запуска хоста.`;
-      }
-      syncProfile();
-    });
-
-    conn.on('data', (msg) => {
-      if (!msg || msg.senderId === myNetId) return;
-      if (msg.senderId) netConns[msg.senderId] = conn;
-
-      if (msg.type === 'hello') {
-        const isNew = !members[msg.senderId];
-        members[msg.senderId] = msg.member;
-        if (typeof msg.ff === 'boolean' && !isRoomHost) friendlyFire = msg.ff;
-        updateLobbyUI();
-        if (isNew) syncProfile();
-      } else if (msg.type === 'ff') {
-        friendlyFire = !!msg.val;
-        updateLobbyUI();
-      } else if (msg.type === 'start') {
-        friendlyFire = !!msg.ff;
-        startMatchNow();
-      } else if (msg.type === 'pos' && window.inFPS && typeof scene !== 'undefined' && typeof catHero !== 'undefined') {
-        let m = remoteCats[msg.senderId];
-        if (!m) {
-          m = catHero.clone();
-          m.name = 'online_friend_' + msg.senderId;
-          m.scale.set(0.68, 0.68, 0.68);
-          scene.add(m);
-          remoteCats[msg.senderId] = m;
-        }
-        m.visible = true;
-        m.position.set(msg.x, msg.y - 1.15, msg.z);
-        m.rotation.y = (msg.yaw || 0) + Math.PI;
-      }
-    });
-
-    conn.on('close', () => {
-      Object.keys(members).forEach(k => {
-        if (netConns[k] === conn) {
-          delete members[k];
-          delete netConns[k];
-          if (remoteCats[k] && typeof scene !== 'undefined') {
-            scene.remove(remoteCats[k]);
-            delete remoteCats[k];
-          }
-        }
-      });
-      updateLobbyUI();
-    });
-  }
-
-  function openRoom(code, host) {
-    if (!code || typeof Peer === 'undefined') return;
+  async function openFirebaseRoom(code, host) {
+    if (!code) return;
     activeRoom = code;
     isRoomHost = host;
-    Object.keys(members).forEach(k => delete members[k]);
+    started = false;
+    members = {};
     const p = getProfile();
-    members[myNetId] = { nick: p.nick, ava: p.ava, isHost: host };
+    const myData = { nick: p.nick, ava: p.ava, isHost: host, ts: Date.now() };
+    members[myNetId] = myData;
 
-    if (netPeer) { try { netPeer.destroy(); } catch (e) {} }
-    const peerId = 'BRIT-CAT-NET-' + code;
-    netPeer = host ? new Peer(peerId, PEER_CFG) : new Peer(PEER_CFG);
+    const hSt = document.getElementById('uf-host-status');
+    const jSt = document.getElementById('uf-join-status');
 
-    netPeer.on('open', () => {
-      const hSt = document.getElementById('uf-host-status');
-      const jSt = document.getElementById('uf-join-status');
-      if (host && hSt) {
-        hSt.style.color = '#34d399';
-        hSt.textContent = `🌐 Онлайн-комната ${code} открыта! Ждём друга.`;
-      } else if (!host) {
-        if (jSt) { jSt.style.color = '#fbbf24'; jSt.textContent = `⏳ Подключение к ${code}...`; }
-        hookConn(netPeer.connect(peerId, { reliable: true }));
+    if (host) {
+      if (hSt) { hSt.style.color = '#fbbf24'; hSt.textContent = '⏳ Создание комнаты в Firebase...'; }
+      await fbPut(`rooms/${code}`, {
+        createdAt: Date.now(),
+        started: false,
+        friendlyFire: false,
+        members: { [myNetId]: myData }
+      });
+      if (hSt) { hSt.style.color = '#34d399'; hSt.textContent = `🌐 Онлайн-комната ${code} готова! Ждём друга.`; }
+    } else {
+      if (jSt) { jSt.style.color = '#fbbf24'; jSt.textContent = `⏳ Поиск комнаты ${code}...`; }
+      const roomData = await fbGet(`rooms/${code}`);
+      if (!roomData) {
+        if (jSt) { jSt.style.color = '#f87171'; jSt.textContent = `❌ Комната ${code} не найдена! Проверьте код.`; }
+        activeRoom = '';
+        return;
+      }
+      await fbPut(`rooms/${code}/members/${myNetId}`, myData);
+      if (jSt) { jSt.style.color = '#34d399'; jSt.textContent = `✅ Вы в комнате ${code}! Ожидайте старта хоста.`; }
+    }
+
+    updateLobbyUI();
+
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      if (!activeRoom) return;
+      const room = await fbGet(`rooms/${activeRoom}`);
+      if (!room) return;
+
+      const now = Date.now();
+      const freshMembers = {};
+      if (room.members) {
+        Object.keys(room.members).forEach(id => {
+          if (now - (room.members[id].ts || 0) < 15000) {
+            freshMembers[id] = room.members[id];
+          }
+        });
+      }
+      members = freshMembers;
+
+      if (!isRoomHost) {
+        friendlyFire = !!room.friendlyFire;
+        if (room.started && !started) startMatchNow();
       }
       updateLobbyUI();
-    });
 
-    netPeer.on('connection', hookConn);
+      // Обновляем 3D-котов друзей на карте
+      if (window.inFPS && room.positions && typeof scene !== 'undefined' && typeof catHero !== 'undefined') {
+        Object.keys(room.positions).forEach(id => {
+          if (id === myNetId) return;
+          const pos = room.positions[id];
+          if (!pos || now - (pos.ts || 0) > 10000) return;
 
-    netPeer.on('error', (err) => {
-      const hSt = document.getElementById('uf-host-status');
-      const jSt = document.getElementById('uf-join-status');
-      if (host && hSt) { hSt.style.color = '#f87171'; hSt.textContent = `⚠️ Ошибка сети: ${err.type}`; }
-      if (!host && jSt) {
-        jSt.style.color = '#f87171';
-        jSt.textContent = err.type === 'peer-unavailable' ? `❌ Комната ${code} не найдена!` : `⚠️ Ошибка: ${err.type}`;
+          let m = remoteCats[id];
+          if (!m) {
+            m = catHero.clone();
+            m.name = 'online_friend_' + id;
+            m.scale.set(0.68, 0.68, 0.68);
+            scene.add(m);
+            remoteCats[id] = m;
+          }
+          m.visible = true;
+          m.position.set(pos.x, pos.y - 1.15, pos.z);
+          m.rotation.y = (pos.yaw || 0) + Math.PI;
+        });
       }
-    });
+    }, 350);
+
+    if (posTimer) clearInterval(posTimer);
+    posTimer = setInterval(() => {
+      if (!activeRoom) return;
+      const pr = getProfile();
+      fbPut(`rooms/${activeRoom}/members/${myNetId}`, {
+        nick: pr.nick, ava: pr.ava, isHost: isRoomHost, ts: Date.now()
+      });
+      if (window.inFPS && typeof camera !== 'undefined') {
+        fbPut(`rooms/${activeRoom}/positions/${myNetId}`, {
+          x: Number(camera.position.x.toFixed(2)),
+          y: Number(camera.position.y.toFixed(2)),
+          z: Number(camera.position.z.toFixed(2)),
+          yaw: Number(camera.rotation.y.toFixed(2)),
+          ts: Date.now()
+        });
+      }
+    }, 250);
   }
 
-  // Перехват открытия вкладки создания комнаты и кнопки подключения
   setInterval(() => {
     const modal = document.getElementById('unified-friend-modal');
     const idTxt = (document.getElementById('uf-host-id')?.textContent || '').trim().toUpperCase();
     const isCreate = document.getElementById('pane-friend-create')?.style.display !== 'none';
     if (modal && modal.style.display !== 'none' && isCreate && idTxt.startsWith('CAT-') && activeRoom !== idTxt) {
-      openRoom(idTxt, true);
+      openFirebaseRoom(idTxt, true);
     }
 
     const joinBtn = document.getElementById('uf-connect-btn');
-    if (joinBtn && !joinBtn._netHooked) {
-      joinBtn._netHooked = true;
+    if (joinBtn && !joinBtn._fbHooked) {
+      joinBtn._fbHooked = true;
       joinBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopImmediatePropagation();
         const code = (document.getElementById('uf-join-input')?.value || '').trim().toUpperCase();
-        if (code) openRoom(code, false);
+        if (code) openFirebaseRoom(code, false);
       }, true);
     }
 
+    const ffBox = document.getElementById('lobby-ff-checkbox');
+    if (ffBox && !ffBox._fbHooked) {
+      ffBox._fbHooked = true;
+      ffBox.addEventListener('change', () => {
+        if (!isRoomHost || !activeRoom) return;
+        friendlyFire = ffBox.checked;
+        fbPatch(`rooms/${activeRoom}`, { friendlyFire });
+      });
+    }
+
     const launchBtn = document.getElementById('lobby-launch-all-btn');
-    if (launchBtn && !launchBtn._netHooked) {
-      launchBtn._netHooked = true;
-      launchBtn.addEventListener('click', (e) => {
-        if (!isRoomHost) return;
+    if (launchBtn && !launchBtn._fbHooked) {
+      launchBtn._fbHooked = true;
+      launchBtn.addEventListener('click', async (e) => {
+        if (!isRoomHost || !activeRoom) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        sendAll({ type: 'start', ff: friendlyFire });
+        await fbPatch(`rooms/${activeRoom}`, { started: true, friendlyFire });
         startMatchNow();
       }, true);
     }
   }, 300);
-
-  // Передача координат кота 20 раз в секунду
-  setInterval(() => {
-    if (window.inFPS && typeof camera !== 'undefined') {
-      sendAll({ type: 'pos', x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camera.rotation.y });
-    }
-  }, 50);
 })();
  </script> 
 </body>
