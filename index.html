@@ -11910,17 +11910,50 @@
       launchBtn.textContent = isRoomHost ? `🚀 Начать экспедицию (${ids.length} игр.)` : '⏳ Ожидание хоста...';
     }
   }
-
   function startMatchNow() {
     if (started) return;
     started = true;
+
+    // 1. Закрываем окно лобби и главное меню
     const modal = document.getElementById('unified-friend-modal');
     if (modal) {
       modal.classList.remove('active');
       modal.style.display = 'none';
     }
+    const mainMenu = document.getElementById('main-menu');
+    if (mainMenu) {
+      mainMenu.classList.add('hidden');
+      mainMenu.style.display = 'none';
+    }
+
+    // 2. Если это хост — жмём штатную кнопку старта, если друг — запускаем мир напрямую
     const startBtn = document.getElementById('uf-host-start');
-    if (startBtn) startBtn.click();
+    if (isRoomHost && startBtn) {
+      startBtn.click();
+    } else if (typeof window.startLondonFPS === 'function') {
+      window.startLondonFPS();
+    } else if (typeof startSession === 'function') {
+      startSession('🤝 Экспедиция с другом (' + activeRoom + ')');
+      setTimeout(() => {
+        if (!window.inFPS) {
+          const soloBtn = document.getElementById('btn-solo') || document.getElementById('btn-play-solo');
+          if (soloBtn) soloBtn.click();
+        }
+      }, 250);
+    } else {
+      // Резервный запуск через кнопку одиночной игры, если она есть
+      const soloBtn = document.getElementById('btn-solo') || document.getElementById('btn-play-solo');
+      if (soloBtn) soloBtn.click();
+    }
+
+    // 3. Страховка через полсекунды: если главное меню всё ещё видно — принудительно включаем вид от 1-го лица в порту
+    setTimeout(() => {
+      const mm = document.getElementById('main-menu');
+      if (mm) mm.style.display = 'none';
+      const banner = document.getElementById('launch-banner');
+      if (banner) banner.classList.remove('active');
+      window.inFPS = true;
+    }, 500);
   }
   async function openFirebaseRoom(code, host) {
     if (!code) return;
