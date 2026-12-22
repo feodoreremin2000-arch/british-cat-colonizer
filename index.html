@@ -12127,6 +12127,112 @@
     }
   }, 300);
 })();
+// === УВЕЛИЧЕНИЕ ОКЕАНА: ДО ЕГИПТА ~5 МИНУТ (300 СЕК) ===
+(function expandOceanToFiveMinutes() {
+  // Коэффициент растяжения океана (если раньше было ~1 мин, ставим 5.0 -> станет ~5 мин)
+  const OCEAN_SCALE = 5.0;
+
+  // 1. Растягиваем координатную сетку стран/портов и меш океана, когда мир загружен
+  let scaledOnce = false;
+  setInterval(() => {
+    if (!window.inFPS || typeof scene === 'undefined') return;
+
+    // Увеличиваем плоскость воды, чтобы горизонт не заканчивался при долгом плавании
+    scene.traverse((obj) => {
+      if (obj.isMesh && obj.geometry) {
+        const name = (obj.name || '').toLowerCase();
+        const isWaterColor = obj.material && obj.material.color &&
+          (obj.material.color.getHex() === 0x0284c7 ||
+           obj.material.color.getHex() === 0x0369a1 ||
+           obj.material.color.getHex() === 0x1d4ed8 ||
+           obj.material.color.getHex() === 0x0ea5e9);
+
+        if ((name.includes('ocean') || name.includes('water') || name.includes('sea') || isWaterColor) && !obj._oceanExpanded) {
+          obj._oceanExpanded = true;
+          obj.scale.x *= OCEAN_SCALE;
+          obj.scale.z *= OCEAN_SCALE;
+        }
+      }
+    });
+
+    // Если в игре есть глобальный массив стран/целей (например, COUNTRIES или destinations), отодвигаем их в 5 раз дальше
+    if (!scaledOnce) {
+      const lists = [window.COUNTRIES, window.DESTINATIONS, window.COLONIES, window.WORLD_PORTS];
+      lists.forEach((arr) => {
+        if (Array.isArray(arr)) {
+          arr.forEach((c) => {
+            if (typeof c.x === 'number' && !c._scaled) { c.x *= OCEAN_SCALE; c._scaled = true; }
+            if (typeof c.z === 'number' && !c._scaledZ) { c.z *= OCEAN_SCALE; c._scaledZ = true; }
+            if (typeof c.dist === 'number' && !c._scaledD) { c.dist *= OCEAN_SCALE; c._scaledD = true; }
+            if (typeof c.distance === 'number' && !c._scaledDist) { c.distance *= OCEAN_SCALE; c._scaledDist = true; }
+          });
+        }
+      });
+      scaledOnce = true;
+    }
+
+    // 2. Увеличиваем дальность прорисовки камеры (far), чтобы берега и корабли не исчезали раньше времени
+    if (typeof camera !== 'undefined' && camera.far < 15000) {
+      camera.far = 20000;
+      camera.updateProjectionMatrix();
+    }
+    if (scene.fog && scene.fog.far) {
+      scene.fog.far = Math.max(scene.fog.far, 4500);
+    }
+  }, 1000);
+
+  // 3. Показываем капитану реальное расстояние и примерное время до цели (в минутах и секундах)
+  const navTimerEl = document.createElement('div');
+  navTimerEl.id = 'ocean-eta-hud';
+  navTimerEl.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.88);border:1px solid #d4af37;color:#fde68a;padding:6px 14px;border-radius:10px;font-family:sans-serif;font-size:13px;font-weight:bold;z-index:9990;display:none;pointer-events:none;';
+  document.body.appendChild(navTimerEl);
+
+  let lastPos = null;
+  let lastTime = performance.now();
+
+  setInterval(() => {
+    if (!window.inFPS || typeof camera === 'undefined') {
+      navTimerEl.style.display = 'none';
+      return;
+    }
+
+    const now = performance.now();
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+
+    // Проверяем, находится ли игрок в море (далеко от порта Лондона)
+    const distFromLondon = Math.hypot(camera.position.x, camera.position.z);
+    const atSea = distFromLondon > 110 || (window.SeaLifeState && window.SeaLifeState.atSea);
+
+    if (!atSea) {
+      navTimerEl.style.display = 'none';
+      lastPos = camera.position.clone();
+      return;
+    }
+
+    // Считаем текущую скорость корабля в единицах/сек
+    let speed = 15; // базовая скорость
+    if (lastPos && dt > 0.1) {
+      const moved = Math.hypot(camera.position.x - lastPos.x, camera.position.z - lastPos.z);
+      if (moved > 0.2) speed = moved / dt;
+    }
+    lastPos = camera.position.clone();
+
+    // Если выбрана целевая страна в состоянии игры — считаем точное время до неё
+    const target = window.selectedCountry || (window.SeaLifeState && window.SeaLifeState.targetCountry);
+    if (target && typeof target.x === 'number' && typeof target.z === 'number') {
+      const remDist = Math.hypot(target.x - camera.position.x, target.z - camera.position.z);
+      const etaSec = Math.round(remDist / Math.max(speed, 1));
+      const min = Math.floor(etaSec / 60);
+      const sec = String(etaSec % 60).padStart(2, '0');
+      navTimerEl.style.display = 'block';
+      navTimerEl.textContent = `🧭 Курс: ${target.name || 'Экспедиция'} | Дистанция: ${Math.round(remDist)} миль | Осталось: ~${min}:${sec}`;
+    } else {
+      navTimerEl.style.display = 'block';
+      navTimerEl.textContent = `🌊 Открытый океан | От Лондона: ${Math.round(distFromLondon)} миль`;
+    }
+  }, 500);
+})();
  </script> 
 </body>
 </html>
