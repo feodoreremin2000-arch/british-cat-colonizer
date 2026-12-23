@@ -12233,7 +12233,7 @@
     }
   }, 500);
 })();
-// === СЮЖЕТНАЯ КАМПАНИЯ: ГИБРАЛТАР -> ИСПАНИЯ -> ЗАХВАТ МАРОККО ===
+// === УЛУЧШЕННАЯ КАМПАНИЯ: ГИБРАЛТАР -> ИСПАНИЯ -> ЗАХВАТ МАРОККО ===
 (function initGibraltarMoroccoCampaign() {
   let campActive = false;
   let campPhase = 'idle'; // 'to_gibraltar' | 'diplomacy' | 'to_morocco' | 'battle' | 'victory'
@@ -12245,18 +12245,24 @@
   let allies = [];
   let flagMesh = null;
   let captureProgress = 0;
-  let phaseTimer = 0;
 
-  // Кнопка запуска кампании в главном меню
+  // Локальные координаты игрока НА ПАЛУБЕ корабля (чтобы можно было гулять по палубе!)
+  let deckOffset = new THREE.Vector3(0, 3.6, 4.0);
+  let camYaw = 0;
+  let camPitch = -0.05;
+  const keys = {};
+
+  // Удаляем старую кнопку, если была
+  document.getElementById('btn-camp-gibraltar')?.remove();
+
   const campBtn = document.createElement('button');
   campBtn.id = 'btn-camp-gibraltar';
   campBtn.innerHTML = '⚔️ Кампания: Гибралтар и Марокко';
   campBtn.style.cssText = 'position:fixed;bottom:22px;right:22px;z-index:9995;background:linear-gradient(135deg,#b91c1c,#7f1d1d);color:#fde68a;border:2px solid #f59e0b;padding:12px 18px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.6);';
   document.body.appendChild(campBtn);
 
-  // HUD сюжетной задачи и диалогов
   const hudBox = document.createElement('div');
-  hudBox.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9996;background:rgba(15,23,42,0.92);border:2px solid #d4af37;color:#f8fafc;padding:10px 18px;border-radius:12px;font-family:sans-serif;text-align:center;min-width:320px;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.6);';
+  hudBox.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9996;background:rgba(15,23,42,0.92);border:2px solid #d4af37;color:#f8fafc;padding:10px 18px;border-radius:12px;font-family:sans-serif;text-align:center;min-width:340px;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.6);';
   hudBox.innerHTML = `
     <div id="camp-title" style="color:#fbbf24;font-weight:900;font-size:14px;margin-bottom:4px;"></div>
     <div id="camp-desc" style="font-size:13px;color:#e2e8f0;"></div>
@@ -12266,19 +12272,18 @@
   `;
   document.body.appendChild(hudBox);
 
-  // Окно переговоров с Испанией
   const diploModal = document.createElement('div');
   diploModal.style.cssText = 'position:fixed;inset:0;z-index:10020;background:rgba(2,6,23,0.82);display:none;align-items:center;justify-content:center;font-family:sans-serif;';
   diploModal.innerHTML = `
     <div style="background:#0f172a;border:2px solid #eab308;border-radius:16px;padding:22px;max-width:460px;width:90%;color:#f8fafc;box-shadow:0 10px 30px rgba(0,0,0,0.8);">
       <div style="font-size:18px;font-weight:900;color:#fbbf24;margin-bottom:8px;">🇪🇸 Переговоры в Гибралтаре</div>
       <p style="font-size:13px;line-height:1.5;color:#cbd5e1;margin-bottom:14px;">
-        Испанский губернатор встречает британский флагман у Гибралтарской скалы:<br>
-        <i>«Сэр Кот, Мадрид готов открыть для вашей армии наши испанские поселения на побережье Марокко (Сеута и Мелилья) в обмен на совместный контроль над проливом!»</i>
+        Испанский губернатор поднимается на борт у Гибралтарской скалы:<br>
+        <i>«Капитан! Мадрид открывает для британской эскадры наши поселения на побережье Марокко (Сеуту и Мелилью) в обмен на союз в проливе!»</i>
       </p>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button id="diplo-opt-1" style="padding:10px;background:#15803d;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">🤝 Подписать союз и отплыть в испанский форт в Марокко</button>
-        <button id="diplo-opt-2" style="padding:10px;background:#b45309;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">💰 Заплатить золотом за высадку в Сеуте и штурм</button>
+        <button id="diplo-opt-1" style="padding:11px;background:#15803d;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">🤝 Подписать союз и взять курс на испанские поселения в Марокко</button>
+        <button id="diplo-opt-2" style="padding:11px;background:#b45309;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">💰 Договориться о базе снабжения в Сеуте и начать штурм</button>
       </div>
     </div>
   `;
@@ -12297,134 +12302,200 @@
     }
   }
 
+  function createCatSailor(coatColor) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.38, 1.0, 10),
+      new THREE.MeshStandardMaterial({ color: coatColor })
+    );
+    body.position.y = 0.5;
+    g.add(body);
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x64748b })
+    );
+    head.position.y = 1.25;
+    g.add(head);
+    const hat = new THREE.Mesh(
+      new THREE.ConeGeometry(0.42, 0.28, 3),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    );
+    hat.position.y = 1.55;
+    g.add(hat);
+    return g;
+  }
+
   function buildCampaignWorld() {
     if (campGroup) scene.remove(campGroup);
     campGroup = new THREE.Group();
     campGroup.name = 'gibraltar_morocco_campaign';
-    scene.add(campGroup);
 
-    // Скрываем стандартные объекты порта, чтобы не мешали
+    // 1. ПОЛНОСТЬЮ скрываем все дома, будки и NPC Лондона, оставляя только свет и нашу кампанию
     scene.children.forEach(ch => {
-      if (ch !== campGroup && ch.type === 'Group' && ch.name !== 'gibraltar_morocco_campaign') {
+      if (!ch.isLight && ch !== campGroup) {
         ch.visible = false;
       }
     });
+    scene.background = new THREE.Color(0x38bdf8);
+    scene.fog = new THREE.Fog(0x7dd3fc, 120, 900);
+    scene.add(campGroup);
 
-    // Море
+    // 2. Открытый океан
     const sea = new THREE.Mesh(
-      new THREE.PlaneGeometry(4000, 4000),
-      new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.35 })
+      new THREE.PlaneGeometry(5000, 5000),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.1 })
     );
     sea.rotation.x = -Math.PI / 2;
     campGroup.add(sea);
 
-    // Корабль игрока (автопилот)
+    // 3. Детализированный фрегат с палубой, бортами, кормой, штурвалом и мачтами
     campShip = new THREE.Group();
-    const hull = new THREE.Mesh(
-      new THREE.BoxGeometry(7, 2.4, 20),
-      new THREE.MeshStandardMaterial({ color: 0x5c3a21 })
-    );
-    hull.position.y = 1.0;
-    campShip.add(hull);
 
-    const mast = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.25, 0.3, 13, 8),
-      new THREE.MeshStandardMaterial({ color: 0x3e2723 })
+    // Главная палуба
+    const deck = new THREE.Mesh(
+      new THREE.BoxGeometry(9.0, 1.8, 26.0),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
     );
-    mast.position.set(0, 7.5, -2);
-    campShip.add(mast);
+    deck.position.y = 1.1;
+    campShip.add(deck);
 
-    const sail = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.5, 7.5),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
+    // Возвышение на корме (капитанский мостик)
+    const poopDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(8.8, 1.2, 6.5),
+      new THREE.MeshStandardMaterial({ color: 0x92400e })
     );
-    sail.position.set(0, 8, -1.6);
-    campShip.add(sail);
+    poopDeck.position.set(0, 2.5, 9.5);
+    campShip.add(poopDeck);
 
-    // Капитан-рулевой у штурвала
-    const helmsman = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.35, 0.4, 1.3, 10),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c })
+    // Левый и правый деревянные борта (перила)
+    [-4.3, 4.3].forEach(bx => {
+      const rail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 1.1, 26.0),
+        new THREE.MeshStandardMaterial({ color: 0x451a03 })
+      );
+      rail.position.set(bx, 2.5, 0);
+      campShip.add(rail);
+    });
+
+    // Нос корабля (бушприт)
+    const bow = new THREE.Mesh(
+      new THREE.ConeGeometry(4.5, 7.0, 4),
+      new THREE.MeshStandardMaterial({ color: 0x78350f })
     );
-    helmsman.position.set(0, 2.8, 7.5);
+    bow.rotation.x = -Math.PI / 2;
+    bow.rotation.y = Math.PI / 4;
+    bow.position.set(0, 1.2, -15.5);
+    campShip.add(bow);
+
+    // Две мачты с белыми парусами и британским флагом
+    [-4.5, 3.5].forEach((mz, idx) => {
+      const h = idx === 0 ? 18 : 15;
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.35, h, 8),
+        new THREE.MeshStandardMaterial({ color: 0x3e2723 })
+      );
+      mast.position.set(0, 1.5 + h / 2, mz);
+      campShip.add(mast);
+
+      const sail = new THREE.Mesh(
+        new THREE.PlaneGeometry(idx === 0 ? 8.2 : 6.8, idx === 0 ? 9.5 : 7.5),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
+      );
+      sail.position.set(0, 3.5 + h / 2, mz - 0.3);
+      campShip.add(sail);
+    });
+
+    // Штурвал и кот-рулевой на корме
+    const wheel = new THREE.Mesh(
+      new THREE.TorusGeometry(0.75, 0.1, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xd97706 })
+    );
+    wheel.position.set(0, 3.9, 7.2);
+    campShip.add(wheel);
+
+    const helmsman = createCatSailor(0xb91c1c);
+    helmsman.position.set(0, 3.1, 8.2);
     campShip.add(helmsman);
 
-    campShip.position.set(0, 0, 120);
+    // Матросы-коты на палубе (осматривают горизонт)
+    const lookout1 = createCatSailor(0x1d4ed8);
+    lookout1.position.set(-2.5, 2.0, -7.5);
+    campShip.add(lookout1);
+
+    const lookout2 = createCatSailor(0xb91c1c);
+    lookout2.position.set(2.6, 2.0, -2.0);
+    campShip.add(lookout2);
+
+    campShip.position.set(0, 0, 160);
     campGroup.add(campShip);
 
-    // Гибралтарская скала (впереди по курсу)
+    // 4. Гибралтарская скала и крепость
     rockGroup = new THREE.Group();
     const rock = new THREE.Mesh(
-      new THREE.ConeGeometry(38, 65, 7),
+      new THREE.ConeGeometry(48, 85, 7),
       new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 })
     );
-    rock.position.set(0, 30, 0);
+    rock.position.set(22, 38, 0);
     rockGroup.add(rock);
 
     const fort = new THREE.Mesh(
-      new THREE.BoxGeometry(22, 6, 14),
-      new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+      new THREE.BoxGeometry(28, 7, 18),
+      new THREE.MeshStandardMaterial({ color: 0xe7e5e4 })
     );
-    fort.position.set(0, 3, 28);
+    fort.position.set(-14, 3.5, 22);
     rockGroup.add(fort);
     rockGroup.position.set(0, 0, -40);
     campGroup.add(rockGroup);
 
-    // Берег Марокко и испанское поселение (дальше за проливом)
+    // 5. Побережье Марокко и испанские поселения (Сеута / Мелилья)
     moroccoGroup = new THREE.Group();
     const sand = new THREE.Mesh(
-      new THREE.BoxGeometry(240, 2, 160),
+      new THREE.BoxGeometry(320, 2.4, 220),
       new THREE.MeshStandardMaterial({ color: 0xd97706 })
     );
-    sand.position.set(0, 0.5, 0);
+    sand.position.set(0, 0.6, 0);
     moroccoGroup.add(sand);
 
-    // Испанский форт на берегу Марокко
-    const spainOutpost = new THREE.Mesh(
-      new THREE.BoxGeometry(24, 5, 16),
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
-    );
-    spainOutpost.position.set(-28, 3.5, 45);
-    moroccoGroup.add(spainOutpost);
+    // Испанские колониальные постройки на берегу Марокко
+    [-34, -18, 28].forEach((hx, i) => {
+      const house = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 6 + (i % 2) * 2, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+      );
+      house.position.set(hx, 4.2, 55 - i * 8);
+      moroccoGroup.add(house);
+    });
 
     // Флагшток для захвата Марокко
     const pole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.15, 9, 8),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+      new THREE.CylinderGeometry(0.18, 0.18, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })
     );
-    pole.position.set(0, 5.5, -15);
+    pole.position.set(0, 6.2, -15);
     moroccoGroup.add(pole);
 
     flagMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 1.8, 0.15),
+      new THREE.BoxGeometry(3.6, 2.0, 0.15),
       new THREE.MeshStandardMaterial({ color: 0xdc2626 })
     );
-    flagMesh.position.set(1.6, 4.0, -15);
+    flagMesh.position.set(1.8, 4.2, -15);
     moroccoGroup.add(flagMesh);
 
-    moroccoGroup.position.set(0, 0, -240);
+    moroccoGroup.position.set(0, 0, -280);
     campGroup.add(moroccoGroup);
   }
   function spawnMoroccoUnits() {
     enemies = [];
     allies = [];
-    // Союзные британские и испанские бойцы
     for (let i = 0; i < 4; i++) {
-      const ally = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.4, 1.4, 10),
-        new THREE.MeshStandardMaterial({ color: i < 2 ? 0xb91c1c : 0xeab308 })
-      );
-      ally.position.set(-8 + i * 5, 2.2, -185);
+      const ally = createCatSailor(i < 2 ? 0xb91c1c : 0xeab308);
+      ally.position.set(-8 + i * 5, 1.8, -215);
       campGroup.add(ally);
       allies.push(ally);
     }
-    // Защитники Марокко у флага
     for (let i = 0; i < 6; i++) {
-      const en = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.38, 0.42, 1.45, 10),
-        new THREE.MeshStandardMaterial({ color: 0x15803d })
-      );
-      en.position.set(-15 + i * 6, 2.2, -245 - (i % 2) * 8);
+      const en = createCatSailor(0x15803d);
+      en.position.set(-16 + i * 6.5, 1.8, -285 - (i % 2) * 8);
       en.userData = { hp: 3 };
       campGroup.add(en);
       enemies.push(en);
@@ -12438,16 +12509,18 @@
       mainMenu.style.display = 'none';
     }
     campBtn.style.display = 'none';
-    window.inFPS = true;
+
+    // Отключаем стандартный контроллер Лондона, чтобы он не уводил камеру в город
+    window.inFPS = false;
     campActive = true;
     campPhase = 'to_gibraltar';
-    phaseTimer = 0;
     captureProgress = 0;
+    deckOffset.set(0, 3.6, 2.5);
+    camYaw = 0;
+    camPitch = -0.04;
 
     buildCampaignWorld();
-    camera.position.set(0, 3.8, campShip.position.z + 2);
-    camera.lookAt(0, 4, -40);
-    setHud('⛵ Этап 1: Переход к Гибралтару', 'Корабль идёт на автопилоте. Осмотрите палубу и скалу впереди!', 0);
+    setHud('⛵ Этап 1: Переход к Гибралтару', 'Вы на палубе флагмана! WASD — ходить по палубе, зажмите ПКМ — осмотреться.', 0);
   }
 
   campBtn.addEventListener('click', startGibraltarCampaign);
@@ -12455,55 +12528,65 @@
   function acceptSpainDeal() {
     diploModal.style.display = 'none';
     campPhase = 'to_morocco';
-    phaseTimer = 0;
-    setHud('🇪🇸 Этап 3: Переход в испанский форт (Марокко)', 'Договор подписан! Флагман пересекает пролив к Сеуте...', 0);
+    setHud('🇪🇸 Этап 3: Курс на испанские поселения в Марокко', 'Союз с Испанией заключён! Пересекаем Гибралтарский пролив...', 0);
   }
 
   document.getElementById('diplo-opt-1').addEventListener('click', acceptSpainDeal);
   document.getElementById('diplo-opt-2').addEventListener('click', acceptSpainDeal);
 
-  // Стрельба по защитникам Марокко на ЛКМ и рытьё окопов на T
-  window.addEventListener('mousedown', (e) => {
-    if (!campActive || campPhase !== 'battle' || e.button !== 0) return;
-    const dir = new THREE.Vector3();
-    camera.getWorldDirection(dir);
+  // Управление WASD и поворотом камеры мышкой внутри кампании
+  window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const en = enemies[i];
-      const toEn = en.position.clone().sub(camera.position);
-      const dist = toEn.length();
-      toEn.normalize();
-      if (dir.dot(toEn) > 0.96 && dist < 65) {
-        en.userData.hp -= 1;
-        en.material.color.setHex(0xef4444);
-        if (en.userData.hp <= 0) {
-          campGroup.remove(en);
-          enemies.splice(i, 1);
+  let isDraggingLook = false;
+  window.addEventListener('mousedown', (e) => {
+    if (!campActive) return;
+    if (e.button === 2 || e.button === 0) isDraggingLook = true;
+
+    // Стрельба на ЛКМ в фазе захвата Марокко
+    if (campPhase === 'battle' && e.button === 0) {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        const targetPt = en.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+        const toEn = targetPt.sub(camera.position);
+        const dist = toEn.length();
+        toEn.normalize();
+        if (dir.dot(toEn) > 0.95 && dist < 75) {
+          en.userData.hp -= 1;
+          en.children[0].material.color.setHex(0xef4444);
+          if (en.userData.hp <= 0) {
+            campGroup.remove(en);
+            enemies.splice(i, 1);
+          }
+          break;
         }
-        break;
       }
     }
   });
-
-  window.addEventListener('keydown', (e) => {
-    if (!campActive || campPhase !== 'battle') return;
-    if (e.code === 'KeyT') {
-      const trench = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 0.7, 1.2),
-        new THREE.MeshStandardMaterial({ color: 0x78350f })
-      );
-      const fwd = new THREE.Vector3();
-      camera.getWorldDirection(fwd);
-      fwd.y = 0;
-      fwd.normalize();
-      trench.position.copy(camera.position).add(fwd.multiplyScalar(2.2));
-      trench.position.y = 1.6;
-      campGroup.add(trench);
-      setHud('⛏️ Окоп вырыт!', 'Укрытие готово! Пробивайтесь к флагштоку в центре лагеря.', captureProgress);
-    }
+  window.addEventListener('mouseup', () => { isDraggingLook = false; });
+  window.addEventListener('mousemove', (e) => {
+    if (!campActive || (!isDraggingLook && document.pointerLockElement !== renderer.domElement)) return;
+    camYaw -= e.movementX * 0.003;
+    camPitch = Math.max(-1.1, Math.min(1.1, camPitch - e.movementY * 0.003));
   });
 
-  // Основной цикл движения корабля и этапов кампании
+  // Рытьё окопов на клавишу T на берегу Марокко
+  window.addEventListener('keydown', (e) => {
+    if (!campActive || campPhase !== 'battle' || e.code !== 'KeyT') return;
+    const trench = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, 0.8, 1.3),
+      new THREE.MeshStandardMaterial({ color: 0x78350f })
+    );
+    const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+    trench.position.copy(camera.position).add(fwd.multiplyScalar(2.4));
+    trench.position.y = 2.0;
+    trench.rotation.y = camYaw;
+    campGroup.add(trench);
+    setHud('⛏️ Окоп вырыт!', 'Укрытие готово! Пробивайтесь к флагштоку впереди.', captureProgress);
+  });
+
   let prevTime = performance.now();
   (function campaignTick() {
     requestAnimationFrame(campaignTick);
@@ -12513,61 +12596,87 @@
 
     if (!campActive || !campShip) return;
 
-    if (campPhase === 'to_gibraltar') {
-      phaseTimer += dt;
-      const moveZ = 6.5 * dt;
-      campShip.position.z -= moveZ;
-      campShip.rotation.z = Math.sin(now * 0.002) * 0.03;
-      camera.position.z -= moveZ; // Игрок едет вместе с палубой
+    // Движение игрока WASD (по палубе на корабле или по земле на берегу)
+    const speed = (campPhase === 'battle') ? 11.0 : 5.0;
+    const fwdX = -Math.sin(camYaw);
+    const fwdZ = -Math.cos(camYaw);
+    const rightX = Math.cos(camYaw);
+    const rightZ = -Math.sin(camYaw);
 
-      const pct = Math.min(100, ((120 - campShip.position.z) / 125) * 100);
-      setHud('⛵ Этап 1: Переход к Гибралтару', 'Корабль идёт на автопилоте к Гибралтарской скале...', pct);
+    let moveX = 0, moveZ = 0;
+    if (keys['KeyW']) { moveX += fwdX; moveZ += fwdZ; }
+    if (keys['KeyS']) { moveX -= fwdX; moveZ -= fwdZ; }
+    if (keys['KeyD']) { moveX += rightX; moveZ += rightZ; }
+    if (keys['KeyA']) { moveX -= rightX; moveZ -= rightZ; }
 
-      if (campShip.position.z <= -5) {
-        campPhase = 'diplomacy';
-        setHud('🇪🇸 Этап 2: Прибытие в Гибралтар', 'Идут переговоры с испанским губернатором...');
-        diploModal.style.display = 'flex';
+    if (campPhase === 'to_gibraltar' || campPhase === 'diplomacy' || campPhase === 'to_morocco') {
+      // Игрок ходит строго в пределах палубы корабля!
+      deckOffset.x = Math.max(-3.4, Math.min(3.4, deckOffset.x + moveX * speed * dt));
+      deckOffset.z = Math.max(-10.5, Math.min(11.0, deckOffset.z + moveZ * speed * dt));
+
+      // Автопилот корабля
+      if (campPhase === 'to_gibraltar') {
+        campShip.position.z -= 7.5 * dt;
+        const pct = Math.min(100, ((160 - campShip.position.z) / 160) * 100);
+        setHud('⛵ Этап 1: Переход к Гибралтару', 'Корабль идёт на автопилоте. Ходите по палубе (WASD) и смотрите на скалу!', pct);
+        if (campShip.position.z <= 0) {
+          campPhase = 'diplomacy';
+          setHud('🇪🇸 Этап 2: Прибытие в Гибралтар', 'Переговоры с Испанией...');
+          diploModal.style.display = 'flex';
+        }
+      } else if (campPhase === 'to_morocco') {
+        campShip.position.z -= 10.0 * dt;
+        const pct = Math.min(100, ((0 - campShip.position.z) / 170) * 100);
+        setHud('🇪🇸 Этап 3: Переход в испанский форт (Марокко)', 'Пересекаем Гибралтарский пролив к берегу Африки...', pct);
+        if (campShip.position.z <= -170) {
+          campPhase = 'battle';
+          camera.position.set(0, 3.4, -195);
+          spawnMoroccoUnits();
+          setHud('⚔️ Этап 4: Высадка и захват Марокко!', 'WASD — бег, ЛКМ — выстрел, T — рыть окоп. Захватите флаг впереди!', 0);
+        }
       }
-    } else if (campPhase === 'to_morocco') {
-      const moveZ = 9.0 * dt;
-      campShip.position.z -= moveZ;
-      campShip.rotation.z = Math.sin(now * 0.0025) * 0.035;
-      camera.position.z -= moveZ;
 
-      const pct = Math.min(100, ((-5 - campShip.position.z) / 150) * 100);
-      setHud('🇪🇸 Этап 3: Путь к испанскому форту в Марокко', 'Пересекаем Гибралтарский пролив...', pct);
+      // Качка корабля и жёсткая привязка камеры игрока к палубе
+      campShip.rotation.z = Math.sin(now * 0.002) * 0.025;
+      camera.position.set(
+        campShip.position.x + deckOffset.x,
+        campShip.position.y + deckOffset.y + Math.sin(now * 0.003) * 0.08,
+        campShip.position.z + deckOffset.z
+      );
+    } else if (campPhase === 'battle' || campPhase === 'victory') {
+      // Свободный бег игрока по берегу Марокко
+      camera.position.x = Math.max(-140, Math.min(140, camera.position.x + moveX * speed * dt));
+      camera.position.z = Math.max(-380, Math.min(-175, camera.position.z + moveZ * speed * dt));
+      camera.position.y = 3.4;
 
-      if (campShip.position.z <= -155) {
-        campPhase = 'battle';
-        camera.position.set(0, 3.0, -172); // Высадка на берег Марокко
-        spawnMoroccoUnits();
-        setHud('⚔️ Этап 4: Захват Марокко!', 'ЛКМ — стрелять, T — рыть окоп. Подойдите к флагу (-255 по Z) для захвата!', 0);
-      }
-    } else if (campPhase === 'battle') {
-      // Движение союзников вперёд
       allies.forEach((a, idx) => {
-        if (a.position.z > -245) a.position.z -= 2.5 * dt;
-        a.position.x += Math.sin(now * 0.003 + idx) * 0.01;
+        if (a.position.z > -285) a.position.z -= 3.0 * dt;
+        a.position.x += Math.sin(now * 0.003 + idx) * 0.015;
       });
 
-      // Проверка захвата флага Марокко
-      const distToFlag = Math.hypot(camera.position.x - 0, camera.position.z - (-255));
-      if (distToFlag < 14 && enemies.length === 0) {
-        captureProgress += 22 * dt;
-        if (flagMesh) flagMesh.position.y = 4.0 + (captureProgress / 100) * 4.5;
-        setHud('🇬🇧 Поднятие британского флага!', `Захват Марокко: ${Math.round(captureProgress)}%`, captureProgress);
-
-        if (captureProgress >= 100) {
-          campPhase = 'victory';
-          setHud('🏆 ПОБЕДА! Марокко колонизировано!', 'Британский флаг реет над побережьем! Обновите страницу (F5) для возврата в меню.', 100);
+      if (campPhase === 'battle') {
+        const distToFlag = Math.hypot(camera.position.x - 0, camera.position.z - (-295));
+        if (distToFlag < 16 && enemies.length === 0) {
+          captureProgress += 25 * dt;
+          if (flagMesh) flagMesh.position.y = 4.2 + (captureProgress / 100) * 5.0;
+          setHud('🇬🇧 Поднятие британского флага!', `Захват Марокко: ${Math.round(captureProgress)}%`, captureProgress);
+          if (captureProgress >= 100) {
+            campPhase = 'victory';
+            setHud('🏆 ПОБЕДА! Марокко захвачено!', 'Британская империя укрепилась в Африке! Нажмите F5 для возврата в меню.', 100);
+          }
+        } else if (distToFlag < 16 && enemies.length > 0) {
+          setHud('⚠️ Зачистите оборону у флага!', `Осталось защитников: ${enemies.length} (стреляйте на ЛКМ)`, captureProgress);
         }
-      } else if (distToFlag < 14 && enemies.length > 0) {
-        setHud('⚠️ Зачистите защитников!', `Осталось врагов у флага: ${enemies.length} (стреляйте на ЛКМ)`, captureProgress);
       }
     }
+
+    // Применяем поворот камеры мышкой
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = camYaw;
+    camera.rotation.x = camPitch;
+    camera.rotation.z = 0;
   })();
 })();
-
  </script> 
 </body>
 </html>
