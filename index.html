@@ -229,7 +229,24 @@
     <p style="color: #9ca3af; margin-bottom: 20px;">Здесь мы разместим редактор кода и 3D-сцену на следующем шаге.</p>
     <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
   </div>
+<div class="ai-chat-section">
+  <h3>💬 Спроси Байта про КодХ</h3>
+  <div class="quick-questions">
+    <button class="chip-btn" onclick="askQuick('Что значат цифры в координатах?')">Что значат цифры в координатах?</button>
+    <button class="chip-btn" onclick="askQuick('Как сделать прыжок и гравитацию?')">Прыжок и гравитация</button>
+    <button class="chip-btn" onclick="askQuick('Как создать дверь и ключ?')">Дверь и ключ</button>
+    <button class="chip-btn" onclick="askQuick('Как сделать лаву и победу?')">Лава и победа</button>
+  </div>
 
+  <div class="chat-log" id="chat-log">
+    <div class="msg msg-bot">🐶 Гав! Я изучил весь КодХ. Спроси меня про любую команду, координаты или механику!</div>
+  </div>
+
+  <div class="chat-input-row">
+    <input type="text" id="user-question" placeholder="Например: как создать стену или счетчик монет?" onkeydown="if(event.key==='Enter') sendQuestion()">
+    <button class="btn-blue" onclick="sendQuestion()">Спросить</button>
+  </div>
+</div>
   <!-- ЭКРАН НАСТРОЕК -->
   <div id="settings-screen" class="screen">
     <h2>Настройки</h2>
@@ -299,6 +316,159 @@
       document.getElementById('next-btn').innerText = (currentStep === tutorialSteps.length - 1) ? "Завершить ✓" : "Далее →";
     }
   </script>
+/* Чат с ИИ-ботом Байтом */
+.ai-chat-section {
+  border-top: 1px solid #35373d;
+  padding-top: 16px;
+  margin-top: 16px;
+}
 
+.ai-chat-section h3 {
+  font-size: 15px;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.quick-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.chip-btn {
+  background-color: #2f3238;
+  color: #93c5fd;
+  border: 1px solid #3f434c;
+  padding: 5px 10px;
+  border-radius: 16px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chip-btn:hover { background-color: #3a3e46; }
+
+.chat-log {
+  background-color: #131417;
+  border: 1px solid #35373d;
+  border-radius: 8px;
+  height: 165px;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.msg {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  max-width: 88%;
+  white-space: pre-line;
+}
+
+.msg-bot {
+  background-color: #1e293b;
+  border-left: 3px solid #1d9bf0;
+  color: #e2e8f0;
+  align-self: flex-start;
+}
+
+.msg-user {
+  background-color: #1d9bf0;
+  color: #ffffff;
+  align-self: flex-end;
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  background-color: #131417;
+  border: 1px solid #35373d;
+  color: #ffffff;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+}
+
+.chat-input-row input:focus { border-color: #1d9bf0; }
+// База знаний пса Байта по языку КодХ
+const byteKnowledge = [
+  {
+    keywords: ["координат", "цифр", "x", "y", "z", "где", "позиц", "мест", "располож"],
+    answer: "🐶 Три цифры после «в» — это оси X, Y и Z:\n• 1-я цифра (X): влево (-) или вправо (+)\n• 2-я цифра (Y): высота от пола (0 — на полу, 1 — выше)\n• 3-я цифра (Z): вперёд (-) или назад (+)\n\nПример:\n(создать куб=Стена в 3 1 -5)"
+  },
+  {
+    keywords: ["прыж", "гравитац", "летать", "упасть", "физик", "пробел", "space"],
+    answer: "🐶 Для прыжков и физики включи гравитацию в блоке Мир и привяжи пробел в Движении:\n\nМир:\n(гравитация=вкл)\n(стены=твердые)\n\nДвижение:\n(keySpace=прыжок)"
+  },
+  {
+    keywords: ["двер", "ключ", "открыт", "инвентар", "взять", "берет", "подобра"],
+    answer: "🐶 Чтобы подобрать ключ и открыть дверь, свяжи их через инвентарь:\n\nОбъекты:\n(создать предмет=Ключ в 2 1 -4)\n(создать дверь=Выход в 0 1.5 -10)\n\nДействие:\n(player берет Ключ=предмет в инвентаре)\n(player рядом Выход + Ключ в инвентаре=открыть Выход)"
+  },
+  {
+    keywords: ["лав", "проигр", "побед", "выигр", "смерт", "каса", "триггер"],
+    answer: "🐶 События при касании пишутся через слово «касается» в разделе Действие:\n\nДействие:\n(player касается Лава=проигрыш)\n(player касается Портал=победа)"
+  },
+  {
+    keywords: ["счет", "очк", "монет", "сколько", "подсчет"],
+    answer: "🐶 Для подсчёта очков или монет заведи переменную «счет»:\n\nДействие:\n(счет=0)\n(player берет Монета=счет + 1)\n(счет == 5=победа)"
+  },
+  {
+    keywords: ["стен", "куб", "объект", "создат", "локац", "карт", "постро"],
+    answer: "🐶 Объекты создаются командой «создать» в блоке Объекты:\n\nОбъекты:\n(создать куб=Стена в 0 1 -5)\n(создать свет=Фонарь в 0 4 0)"
+  },
+  {
+    keywords: ["камер", "мыш", "поворот", "обзор", "смотреть"],
+    answer: "🐶 За вращение головы мышкой отвечает строка:\n\nПоворот камеры:\n(Фиксация камеры=синхрон.движение камеры и мышки)"
+  },
+  {
+    keywords: ["небо", "ночь", "туман", "свет", "атмосфер", "темн"],
+    answer: "🐶 Настроить погоду и освещение можно в блоке Мир:\n\nМир:\n(небо=ночь)\n(туман=густой)\n(освещение=тусклый_фонарь)"
+  }
+];
+
+function askQuick(text) {
+  document.getElementById('user-question').value = text;
+  sendQuestion();
+}
+
+function sendQuestion() {
+  const input = document.getElementById('user-question');
+  const question = input.value.trim();
+  if (!question) return;
+
+  addChatMessage(question, 'msg-user');
+  input.value = '';
+
+  const reply = getByteAnswer(question.toLowerCase());
+  setTimeout(() => addChatMessage(reply, 'msg-bot'), 250);
+}
+
+function getByteAnswer(q) {
+  for (const item of byteKnowledge) {
+    if (item.keywords.some(kw => q.includes(kw))) {
+      return item.answer;
+    }
+  }
+  return "🐶 Гав! Пока я знаю про: движение, прыжки, камеру, координаты (цифры), создание стен и дверей, ключи, лаву, очки и освещение. Спроси про что-то из этого!";
+}
+
+function addChatMessage(text, className) {
+  const log = document.getElementById('chat-log');
+  const div = document.createElement('div');
+  div.className = `msg ${className}`;
+  div.innerText = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
 </body>
 </html>
