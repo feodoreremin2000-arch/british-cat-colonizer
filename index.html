@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>3D Game Studio — Главное меню</title>
+  <title>3D Game Studio — Туториал</title>
   <style>
     * {
       box-sizing: border-box;
@@ -46,7 +46,6 @@
       margin-bottom: 34px;
     }
 
-    /* Контейнер кнопок */
     .menu-buttons {
       display: flex;
       flex-direction: column;
@@ -58,7 +57,7 @@
       background-color: #1d9bf0;
       color: #ffffff;
       border: none;
-      padding: 15px 22px;
+      padding: 14px 22px;
       font-size: 16px;
       font-weight: 600;
       border-radius: 8px;
@@ -66,23 +65,19 @@
       transition: background-color 0.2s, transform 0.1s;
     }
 
-    .btn-blue:hover {
-      background-color: #1a8cd8;
-    }
+    .btn-blue:hover { background-color: #1a8cd8; }
+    .btn-blue:active { transform: scale(0.98); }
 
-    .btn-blue:active {
-      transform: scale(0.98);
-    }
-
-    /* Вспомогательные экраны (Студия, Туториал, Настройки) */
+    /* Общий стиль экранов */
     .screen {
       display: none;
       background-color: #242529;
       border: 1px solid #35373d;
       padding: 36px 45px;
       border-radius: 14px;
-      max-width: 560px;
-      width: 90%;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      max-width: 620px;
+      width: 92%;
     }
 
     .screen h2 {
@@ -90,17 +85,93 @@
       color: #ffffff;
     }
 
-    .code-example {
-      background-color: #18191c;
+    /* Стили Пса-проводника */
+    .dog-guide-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      background-color: #1e2024;
       border: 1px solid #35373d;
-      padding: 14px;
-      border-radius: 8px;
-      font-family: monospace;
-      color: #60a5fa;
-      margin: 12px 0 22px 0;
-      line-height: 1.6;
-      font-size: 14px;
+      padding: 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
     }
+
+    .dog-avatar {
+      font-size: 46px;
+      background-color: #2c2f36;
+      border: 2px solid #1d9bf0;
+      border-radius: 50%;
+      width: 74px;
+      height: 74px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .dog-speech {
+      flex: 1;
+    }
+
+    .dog-name {
+      font-weight: 700;
+      color: #1d9bf0;
+      font-size: 14px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .dog-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e4e6eb;
+    }
+
+    /* Блок кода в туториале */
+    .code-box {
+      background-color: #131417;
+      border: 1px solid #35373d;
+      border-left: 4px solid #1d9bf0;
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-family: 'Consolas', monospace;
+      font-size: 15px;
+      color: #7dd3fc;
+      margin-bottom: 22px;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+
+    .step-indicator {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tutorial-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-back {
+      background-color: #35373d;
+      color: #e4e6eb;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-back:hover { background-color: #454850; }
+    .btn-back:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .setting-row {
       display: flex;
@@ -109,20 +180,6 @@
       padding: 12px 0;
       border-bottom: 1px solid #35373d;
       margin-bottom: 16px;
-    }
-
-    .btn-back {
-      background-color: #35373d;
-      color: #e4e6eb;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    .btn-back:hover {
-      background-color: #454850;
     }
   </style>
 </head>
@@ -135,8 +192,34 @@
 
     <div class="menu-buttons">
       <button class="btn-blue" onclick="openScreen('studio-screen')">Открыть студию</button>
-      <button class="btn-blue" onclick="openScreen('tutorial-screen')">Туториал на код</button>
+      <button class="btn-blue" onclick="startTutorial()">Туториал на код</button>
       <button class="btn-blue" onclick="openScreen('settings-screen')">Настройки</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН ТУТОРИАЛА С ПСОМ -->
+  <div id="tutorial-screen" class="screen">
+    <div class="step-indicator">
+      <span>Обучение синтаксису</span>
+      <span id="step-counter">Шаг 1 из 4</span>
+    </div>
+
+    <div class="dog-guide-box">
+      <div class="dog-avatar">🐶</div>
+      <div class="dog-speech">
+        <div class="dog-name">Пёс-проводник Байт</div>
+        <div class="dog-text" id="dog-message">Привет! Я помогу тебе освоить язык нашей студии.</div>
+      </div>
+    </div>
+
+    <div class="code-box" id="tutorial-code"></div>
+
+    <div class="tutorial-controls">
+      <button class="btn-back" onclick="backToMenu()">← В меню</button>
+      <div>
+        <button class="btn-back" id="prev-btn" onclick="changeStep(-1)">Назад</button>
+        <button class="btn-blue" id="next-btn" onclick="changeStep(1)">Далее →</button>
+      </div>
     </div>
   </div>
 
@@ -144,21 +227,6 @@
   <div id="studio-screen" class="screen">
     <h2>Рабочая студия</h2>
     <p style="color: #9ca3af; margin-bottom: 20px;">Здесь мы разместим редактор кода и 3D-сцену на следующем шаге.</p>
-    <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
-  </div>
-
-  <!-- ЭКРАН ТУТОРИАЛА -->
-  <div id="tutorial-screen" class="screen">
-    <h2>Туториал на код</h2>
-    <p style="color: #9ca3af;">Базовые команды вашего языка:</p>
-    <div class="code-example">
-      Движение:<br>
-      (keyW=вперед)<br><br>
-      Поворот камеры:<br>
-      (Фиксация камеры=синхрон.движение камеры и мышки)<br><br>
-      Действие:<br>
-      (player берет=предмет в инвентаре)
-    </div>
     <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
   </div>
 
@@ -173,6 +241,28 @@
   </div>
 
   <script>
+    // Шаги обучения от Пса-проводника
+    const tutorialSteps = [
+      {
+        text: "Гав! Привет, разработчик! В нашей студии весь код строится по простому правилу: пишем раздел с двоеточием, а ниже в круглых скобках указываем (условие=действие).",
+        code: "Название_раздела:\n(условие=действие)"
+      },
+      {
+        text: "Начнём с ходьбы! Чтобы игрок мог двигаться, создай блок «Движение:» и привяжи клавиши к направлениям. Например, клавиша W отвечает за шаг вперёд:",
+        code: "Движение:\n(keyW=вперед)\n(keyS=назад)\n(keyA=влево)\n(keyD=вправо)"
+      },
+      {
+        text: "Отлично! Теперь научим персонажа смотреть по сторонам. Блок «Поворот камеры:» связывает взгляд игрока с движением твоей мышки:",
+        code: "Поворот камеры:\n(Фиксация камеры=синхрон.движение камеры и мышки)"
+      },
+      {
+        text: "И последнее на сегодня — взаимодействие! В блоке «Действие:» мы задаём, что происходит, когда игрок находит предмет и кладёт его в рюкзак:",
+        code: "Действие:\n(player берет=предмет в инвентаре)"
+      }
+    ];
+
+    let currentStep = 0;
+
     function openScreen(screenId) {
       document.getElementById('main-menu').style.display = 'none';
       document.querySelectorAll('.screen').forEach(el => el.style.display = 'none');
@@ -182,6 +272,31 @@
     function backToMenu() {
       document.querySelectorAll('.screen').forEach(el => el.style.display = 'none');
       document.getElementById('main-menu').style.display = 'block';
+    }
+
+    function startTutorial() {
+      currentStep = 0;
+      openScreen('tutorial-screen');
+      renderStep();
+    }
+
+    function changeStep(direction) {
+      currentStep += direction;
+      if (currentStep >= tutorialSteps.length) {
+        backToMenu();
+        return;
+      }
+      renderStep();
+    }
+
+    function renderStep() {
+      const step = tutorialSteps[currentStep];
+      document.getElementById('step-counter').innerText = `Шаг ${currentStep + 1} из ${tutorialSteps.length}`;
+      document.getElementById('dog-message').innerText = step.text;
+      document.getElementById('tutorial-code').innerText = step.code;
+
+      document.getElementById('prev-btn').disabled = (currentStep === 0);
+      document.getElementById('next-btn').innerText = (currentStep === tutorialSteps.length - 1) ? "Завершить ✓" : "Далее →";
     }
   </script>
 
