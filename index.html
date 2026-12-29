@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>3D Game Studio — Главное меню</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body {
+      background-color: #18191c; /* Серая тёмная тема */
+      color: #e4e6eb;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Карточка главного меню */
+    #main-menu {
+      background-color: #242529;
+      border: 1px solid #35373d;
+      padding: 48px 60px;
+      border-radius: 14px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #9ca3af;
+      margin-bottom: 34px;
+    }
+
+    /* Контейнер кнопок */
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Голубые кнопки */
+    .btn-blue {
+      background-color: #1d9bf0;
+      color: #ffffff;
+      border: none;
+      padding: 15px 22px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn-blue:hover {
+      background-color: #1a8cd8;
+    }
+
+    .btn-blue:active {
+      transform: scale(0.98);
+    }
+
+    /* Вспомогательные экраны (Студия, Туториал, Настройки) */
+    .screen {
+      display: none;
+      background-color: #242529;
+      border: 1px solid #35373d;
+      padding: 36px 45px;
+      border-radius: 14px;
+      max-width: 560px;
+      width: 90%;
+    }
+
+    .screen h2 {
+      margin-bottom: 16px;
+      color: #ffffff;
+    }
+
+    .code-example {
+      background-color: #18191c;
+      border: 1px solid #35373d;
+      padding: 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      color: #60a5fa;
+      margin: 12px 0 22px 0;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #35373d;
+      margin-bottom: 16px;
+    }
+
+    .btn-back {
+      background-color: #35373d;
+      color: #e4e6eb;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .btn-back:hover {
+      background-color: #454850;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <div id="main-menu">
+    <h1>3D Game Studio</h1>
+    <p class="subtitle">Конструктор игр с упрощённым синтаксисом</p>
+
+    <div class="menu-buttons">
+      <button class="btn-blue" onclick="openScreen('studio-screen')">Открыть студию</button>
+      <button class="btn-blue" onclick="openScreen('tutorial-screen')">Туториал на код</button>
+      <button class="btn-blue" onclick="openScreen('settings-screen')">Настройки</button>
+    </div>
+  </div>
+
+  <!-- ЗАГЛУШКА ЭКРАНА СТУДИИ -->
+  <div id="studio-screen" class="screen">
+    <h2>Рабочая студия</h2>
+    <p style="color: #9ca3af; margin-bottom: 20px;">Здесь мы разместим редактор кода и 3D-сцену на следующем шаге.</p>
+    <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
+  </div>
+
+  <!-- ЭКРАН ТУТОРИАЛА -->
+  <div id="tutorial-screen" class="screen">
+    <h2>Туториал на код</h2>
+    <p style="color: #9ca3af;">Базовые команды вашего языка:</p>
+    <div class="code-example">
+      Движение:<br>
+      (keyW=вперед)<br><br>
+      Поворот камеры:<br>
+      (Фиксация камеры=синхрон.движение камеры и мышки)<br><br>
+      Действие:<br>
+      (player берет=предмет в инвентаре)
+    </div>
+    <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
+  </div>
+
+  <!-- ЭКРАН НАСТРОЕК -->
+  <div id="settings-screen" class="screen">
+    <h2>Настройки</h2>
+    <div class="setting-row">
+      <span>Чувствительность мыши</span>
+      <input type="range" min="1" max="10" value="5">
+    </div>
+    <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
+  </div>
+
+  <script>
+    function openScreen(screenId) {
+      document.getElementById('main-menu').style.display = 'none';
+      document.querySelectorAll('.screen').forEach(el => el.style.display = 'none');
+      document.getElementById(screenId).style.display = 'block';
+    }
+
+    function backToMenu() {
+      document.querySelectorAll('.screen').forEach(el => el.style.display = 'none');
+      document.getElementById('main-menu').style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
