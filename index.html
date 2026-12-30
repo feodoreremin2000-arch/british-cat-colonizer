@@ -4,193 +4,401 @@
   <meta charset="UTF-8">
   <title>3D Game Studio — КодХ</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { background-color: #18191c; color: #e4e6eb; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
-    #main-menu { background-color: #242529; border: 1px solid #35373d; padding: 48px 60px; border-radius: 14px; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55); width: 100%; max-width: 460px; text-align: center; }
-    h1 { font-size: 28px; font-weight: 700; color: #ffffff; margin-bottom: 8px; }
-    .subtitle { font-size: 14px; color: #9ca3af; margin-bottom: 34px; }
-    .menu-buttons { display: flex; flex-direction: column; gap: 14px; }
-    .btn-blue { background-color: #1d9bf0; color: #ffffff; border: none; padding: 13px 20px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: background-color 0.2s, transform 0.1s; }
-    .btn-blue:hover { background-color: #1a8cd8; }
-    .btn-blue:active { transform: scale(0.98); }
-    .screen { display: none; background-color: #242529; border: 1px solid #35373d; padding: 28px 36px; border-radius: 14px; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55); max-width: 720px; width: 94%; max-height: 92vh; overflow-y: auto; }
-    .screen h2 { margin-bottom: 16px; color: #ffffff; }
-    .dog-guide-box { display: flex; align-items: flex-start; gap: 16px; background-color: #1e2024; border: 1px solid #35373d; padding: 16px; border-radius: 12px; margin-bottom: 14px; }
-    .dog-avatar { font-size: 40px; background-color: #2c2f36; border: 2px solid #1d9bf0; border-radius: 50%; width: 64px; height: 64px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
-    .dog-speech { flex: 1; }
-    .dog-name { font-weight: 700; color: #1d9bf0; font-size: 13px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .dog-text { font-size: 14px; line-height: 1.5; color: #e4e6eb; }
-    .code-box { background-color: #131417; border: 1px solid #35373d; border-left: 4px solid #1d9bf0; padding: 12px 16px; border-radius: 8px; font-family: 'Consolas', monospace; font-size: 14px; color: #7dd3fc; margin-bottom: 14px; white-space: pre-line; line-height: 1.5; }
-    .step-indicator { font-size: 13px; color: #9ca3af; margin-bottom: 10px; display: flex; justify-content: space-between; }
-    .tutorial-controls { display: flex; justify-content: space-between; align-items: center; }
-    .btn-back { background-color: #35373d; color: #e4e6eb; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
-    .btn-back:hover { background-color: #454850; }
-    .btn-back:disabled { opacity: 0.4; cursor: not-allowed; }
-    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #35373d; margin-bottom: 16px; }
-    .ai-chat-section { border-top: 1px solid #35373d; padding-top: 16px; margin-top: 16px; }
-    .ai-chat-section h3 { font-size: 15px; color: #ffffff; margin-bottom: 10px; }
-    .quick-questions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .chip-btn { background-color: #2f3238; color: #93c5fd; border: 1px solid #3f434c; padding: 5px 10px; border-radius: 16px; font-size: 12px; cursor: pointer; }
-    .chip-btn:hover { background-color: #3a3e46; }
-    .chat-log { background-color: #131417; border: 1px solid #35373d; border-radius: 8px; height: 150px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
-    .msg { padding: 8px 12px; border-radius: 8px; font-size: 13.5px; line-height: 1.45; max-width: 88%; white-space: pre-line; }
-    .msg-bot { background-color: #1e293b; border-left: 3px solid #1d9bf0; color: #e2e8f0; align-self: flex-start; }
-    .msg-user { background-color: #1d9bf0; color: #ffffff; align-self: flex-end; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background: #18191c; color: #e4e6eb; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+    #main-menu { background: #242529; border: 1px solid #35373d; padding: 48px 60px; border-radius: 14px; text-align: center; width: 440px; }
+    h1 { font-size: 28px; color: #fff; margin-bottom: 8px; }
+    .subtitle { font-size: 14px; color: #9ca3af; margin-bottom: 30px; }
+    .menu-buttons { display: flex; flex-direction: column; gap: 12px; }
+    .btn-blue { background: #1d9bf0; color: #fff; border: none; padding: 12px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; cursor: pointer; }
+    .btn-blue:hover { background: #1a8cd8; }
+    .btn-back { background: #35373d; color: #e4e6eb; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .btn-back:hover { background: #454850; }
+    .screen { display: none; background: #242529; border: 1px solid #35373d; padding: 24px 30px; border-radius: 14px; max-width: 720px; width: 95%; max-height: 92vh; overflow-y: auto; }
+    .dog-guide-box { display: flex; gap: 14px; background: #1e2024; border: 1px solid #35373d; padding: 14px; border-radius: 10px; margin: 10px 0; }
+    .dog-avatar { font-size: 36px; background: #2c2f36; border: 2px solid #1d9bf0; border-radius: 50%; width: 58px; height: 58px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+    .code-box { background: #131417; border-left: 4px solid #1d9bf0; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 14px; color: #7dd3fc; margin-bottom: 12px; white-space: pre-line; }
+    .tutorial-controls { display: flex; justify-content: space-between; margin-bottom: 14px; }
+    .chat-log { background: #131417; border: 1px solid #35373d; border-radius: 8px; height: 120px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; margin: 8px 0; font-size: 13px; }
     .chat-input-row { display: flex; gap: 8px; }
-    .chat-input-row input { flex: 1; background-color: #131417; border: 1px solid #35373d; color: #ffffff; padding: 10px 14px; border-radius: 8px; font-size: 14px; outline: none; }
-    .chat-input-row input:focus { border-color: #1d9bf0; }
+    .chat-input-row input { flex: 1; background: #131417; border: 1px solid #35373d; color: #fff; padding: 9px; border-radius: 8px; }
+    #studio-screen { max-width: 1160px; width: 96%; }
+    .studio-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .studio-workspace { display: flex; gap: 14px; height: 70vh; }
+    .code-panel { width: 38%; display: flex; flex-direction: column; gap: 10px; }
+    .code-panel textarea { flex: 1; background: #131417; color: #7dd3fc; border: 1px solid #35373d; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 13px; resize: none; }
+    .preview-panel { width: 62%; background: #0d1015; border: 1px solid #35373d; border-radius: 8px; position: relative; overflow: hidden; }
+    #game-hud { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 8px; font-size: 13px; z-index: 5; pointer-events: none; }
+    #crosshair { position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; background: #fff; border-radius: 50%; transform: translate(-50%,-50%); z-index: 5; pointer-events: none; }
+    #game-banner { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 10; flex-direction: column; justify-content: center; align-items: center; font-size: 26px; font-weight: bold; gap: 14px; }
+    #map-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; justify-content: center; align-items: center; }
+    .map-window { background: #242529; border: 1px solid #35373d; border-radius: 14px; padding: 20px; max-width: 920px; width: 95%; }
+    .map-body { display: flex; gap: 16px; margin-top: 10px; }
+    .palette { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .tool-btn { background: #2f3238; color: #fff; border: 2px solid transparent; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .tool-btn.active { border-color: #1d9bf0; background: #1e293b; }
+    .grid-wrapper { background: #131417; padding: 12px; border-radius: 8px; display: flex; justify-content: center; align-items: center; height: 270px; overflow: auto; }
+    #room-grid { display: grid; gap: 2px; background: #35373d; }
+    .cell { width: 26px; height: 26px; display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px #000; cursor: pointer; background-size: cover; }
+    .map-right { width: 230px; background: #1e2024; padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    #tex-preview-box { width: 90px; height: 90px; margin: 8px auto; border: 2px solid #1d9bf0; border-radius: 8px; background-size: cover; }
   </style>
 </head>
 <body>
-
   <div id="main-menu">
     <h1>3D Game Studio</h1>
     <p class="subtitle">Конструктор игр на языке КодХ</p>
     <div class="menu-buttons">
-      <button class="btn-blue" onclick="openScreen('studio-screen')">Открыть студию</button>
+      <button class="btn-blue" onclick="openStudio()">Открыть студию</button>
       <button class="btn-blue" onclick="startTutorial()">Туториал на код</button>
       <button class="btn-blue" onclick="openScreen('settings-screen')">Настройки</button>
     </div>
   </div>
 
   <div id="tutorial-screen" class="screen">
-    <div class="step-indicator">
-      <span>Обучение языку КодХ</span>
-      <span id="step-counter">Шаг 1 из 5</span>
-    </div>
+    <div style="display:flex; justify-content:space-between; font-size:13px; color:#9ca3af;"><span>Обучение КодХ</span><span id="step-counter">Шаг 1 из 4</span></div>
     <div class="dog-guide-box">
       <div class="dog-avatar">🐶</div>
-      <div class="dog-speech">
-        <div class="dog-name">Пёс-проводник Байт</div>
-        <div class="dog-text" id="dog-message"></div>
-      </div>
+      <div><strong style="color:#1d9bf0;">Пёс-проводник Байт</strong><p id="dog-message" style="font-size:14px; margin-top:4px;"></p></div>
     </div>
     <div class="code-box" id="tutorial-code"></div>
     <div class="tutorial-controls">
       <button class="btn-back" onclick="backToMenu()">← В меню</button>
-      <div>
-        <button class="btn-back" id="prev-btn" onclick="changeStep(-1)">Назад</button>
-        <button class="btn-blue" id="next-btn" onclick="changeStep(1)">Далее →</button>
-      </div>
+      <div><button class="btn-back" onclick="changeStep(-1)">Назад</button> <button class="btn-blue" onclick="changeStep(1)">Далее →</button></div>
     </div>
-
-    <div class="ai-chat-section">
-      <h3>💬 Спроси Байта про КодХ</h3>
-      <div class="quick-questions">
-        <button class="chip-btn" onclick="askQuick('Что значат цифры в координатах?')">Что значат цифры в координатах?</button>
-        <button class="chip-btn" onclick="askQuick('Как сделать прыжок и гравитацию?')">Прыжок и гравитация</button>
-        <button class="chip-btn" onclick="askQuick('Как создать дверь и ключ?')">Дверь и ключ</button>
-        <button class="chip-btn" onclick="askQuick('Как сделать лаву и победу?')">Лава и победа</button>
-      </div>
-      <div class="chat-log" id="chat-log">
-        <div class="msg msg-bot">🐶 Гав! Я изучил весь КодХ. Спроси меня про любую команду, координаты или механику!</div>
-      </div>
-      <div class="chat-input-row">
-        <input type="text" id="user-question" placeholder="Например: как создать стену или счетчик монет?" onkeydown="if(event.key==='Enter') sendQuestion()">
-        <button class="btn-blue" onclick="sendQuestion()">Спросить</button>
-      </div>
+    <div class="chat-log" id="chat-log"><div>🐶 Гав! Спроси меня про команды КодХ!</div></div>
+    <div class="chat-input-row">
+      <input type="text" id="user-question" placeholder="Вопрос Байту..." onkeydown="if(event.key==='Enter') sendQuestion()">
+      <button class="btn-blue" onclick="sendQuestion()">Спросить</button>
     </div>
   </div>
 
   <div id="studio-screen" class="screen">
-    <h2>Рабочая студия КодХ</h2>
-    <p style="color: #9ca3af; margin-bottom: 20px;">Здесь мы разместим редактор кода и 3D-сцену на следующем шаге.</p>
-    <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
+    <div class="studio-header">
+      <h2>Рабочая студия КодХ</h2>
+      <div><button class="btn-blue" onclick="openMapEditor()">🗺️ Расстановка локации (2D)</button> <button class="btn-back" onclick="backToMenu()">← В меню</button></div>
+    </div>
+    <div class="studio-workspace">
+      <div class="code-panel">
+        <textarea id="codex-editor">Мир:
+(размер комнаты=12 на 10)
+(гравитация=вкл)
+
+Движение:
+(keyW=вперед)
+(keyS=назад)
+(keyA=влево)
+(keyD=вправо)
+(keySpace=прыжок)
+
+Поворот камеры:
+(Фиксация камеры=синхрон.движение камеры и мышки)
+
+Объекты:
+(создать куб=Кирпич в 0 1 -6)
+(создать предмет=Ключ в 2 1 -4)
+(создать дверь=Выход в -2 1.5 -8)
+
+Действие:
+(keyE=player берет)
+(player берет=предмет в инвентаре)</textarea>
+        <button class="btn-blue" onclick="runGame3D()">▶ Запустить игру</button>
+      </div>
+      <div class="preview-panel" id="viewport-3d">
+        <div id="game-hud">Инвентарь: <strong id="hud-inv" style="color:#60a5fa;">пусто</strong><br><small style="color:#9ca3af;">Клик по экрану — мышь • E — взять • ESC — курсор</small></div>
+        <div id="crosshair"></div>
+        <div id="game-banner"><div id="banner-text">ПОБЕДА!</div><button class="btn-blue" onclick="runGame3D()">Играть снова</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="map-modal">
+    <div class="map-window">
+      <div class="studio-header"><h3>🗺️ Редактор локации (2D)</h3><button class="btn-back" onclick="closeMapEditor()">✕ Закрыть</button></div>
+      <div style="display:flex; gap:16px; background:#1e2024; padding:8px 12px; border-radius:8px; font-size:13px;">
+        <label>Ширина: <strong id="w-val">10</strong> <input type="range" id="room-w" min="5" max="16" value="10" oninput="resizeRoom()"></label>
+        <label>Длина: <strong id="h-val">8</strong> <input type="range" id="room-h" min="5" max="12" value="8" oninput="resizeRoom()"></label>
+      </div>
+      <div class="map-body">
+        <div style="flex:1;"><div class="palette" id="tool-palette"></div><div class="grid-wrapper"><div id="room-grid"></div></div></div>
+        <div class="map-right">
+          <div style="text-align:center; font-weight:600;">Выбранная текстура</div>
+          <div id="tex-preview-box"></div>
+          <div id="preview-label" style="text-align:center;">Камень</div>
+          <strong style="color:#1d9bf0; margin-top:6px;">+ Своя текстура</strong>
+          <input type="text" id="custom-name" placeholder="Название" style="background:#131417; border:1px solid #35373d; color:#fff; padding:5px; border-radius:6px;">
+          <select id="custom-role" style="background:#131417; border:1px solid #35373d; color:#fff; padding:5px; border-radius:6px;">
+            <option value="floor">Роль: Пол</option>
+            <option value="wall">Роль: Стена</option>
+          </select>
+          <input type="file" accept="image/*" onchange="handleTextureUpload(event)">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+        <button class="btn-back" onclick="clearRoom()">Очистить</button>
+        <button class="btn-blue" onclick="applyMapToCode()">✓ Вставить в КодХ</button>
+      </div>
+    </div>
   </div>
 
   <div id="settings-screen" class="screen">
     <h2>Настройки</h2>
-    <div class="setting-row">
-      <span>Чувствительность мыши</span>
-      <input type="range" min="1" max="10" value="5">
-    </div>
+    <div style="margin:16px 0;">Чувствительность мыши: <input type="range" id="sens-slider" min="1" max="10" value="5"></div>
     <button class="btn-back" onclick="backToMenu()">← В главное меню</button>
   </div>
+
+  <script src="https://unpkg.com"></script>
   <script>
-    const tutorialSteps = [
-      { text: "Гав! В языке КодХ всё строится просто: пишем название раздела с двоеточием, а ниже в круглых скобках задаём правило (условие=действие).", code: "Раздел:\n(условие=действие)" },
-      { text: "Чтобы персонаж ходил и прыгал, создай блок «Движение:» и привяжи клавиши к направлениям:", code: "Движение:\n(keyW=вперед)\n(keyS=назад)\n(keyA=влево)\n(keyD=вправо)\n(keySpace=прыжок)" },
-      { text: "Чтобы игрок мог оглядываться мышкой, добавь блок «Поворот камеры:» с синхронизацией взгляда:", code: "Поворот камеры:\n(Фиксация камеры=синхрон.движение камеры и мышки)" },
-      { text: "В блоке «Объекты:» мы строим мир! Три цифры после слова «в» — это координаты X (влево-вправо), Y (высота) и Z (вперёд-назад):", code: "Объекты:\n(создать куб=Стена в 0 1 -5)\n(создать предмет=Ключ в 2 1 -4)" },
-      { text: "А в блоке «Действие:» оживляем игру: подбор предметов в инвентарь, открытие дверей и условия победы или проигрыша!", code: "Действие:\n(player берет Ключ=предмет в инвентаре)\n(player рядом Дверь + Ключ в инвентаре=победа)" }
-    ];
-
-    const byteKnowledge = [
-      { keywords: ["координат", "цифр", "x", "y", "z", "где", "позиц", "мест", "располож"], answer: "🐶 Три цифры после «в» — это оси X, Y и Z:\n• 1-я цифра (X): влево (-) или вправо (+)\n• 2-я цифра (Y): высота от пола (0 — на полу, 1 — выше)\n• 3-я цифра (Z): вперёд (-) или назад (+)\n\nПример:\n(создать куб=Стена в 3 1 -5)" },
-      { keywords: ["прыж", "гравитац", "летать", "упасть", "физик", "пробел", "space"], answer: "🐶 Для прыжков и физики включи гравитацию в блоке Мир и привяжи пробел в Движении:\n\nМир:\n(гравитация=вкл)\n(стены=твердые)\n\nДвижение:\n(keySpace=прыжок)" },
-      { keywords: ["двер", "ключ", "открыт", "инвентар", "взять", "берет", "подобра"], answer: "🐶 Чтобы подобрать ключ и открыть дверь, свяжи их через инвентарь:\n\nОбъекты:\n(создать предмет=Ключ в 2 1 -4)\n(создать дверь=Выход в 0 1.5 -10)\n\nДействие:\n(player берет Ключ=предмет в инвентаре)\n(player рядом Выход + Ключ в инвентаре=открыть Выход)" },
-      { keywords: ["лав", "проигр", "побед", "выигр", "смерт", "каса", "триггер"], answer: "🐶 События при касании пишутся через слово «касается» в разделе Действие:\n\nДействие:\n(player касается Лава=проигрыш)\n(player касается Портал=победа)" },
-      { keywords: ["счет", "очк", "монет", "сколько", "подсчет"], answer: "🐶 Для подсчёта очков или монет заведи переменную «счет»:\n\nДействие:\n(счет=0)\n(player берет Монета=счет + 1)\n(счет == 5=победа)" },
-      { keywords: ["стен", "куб", "объект", "создат", "локац", "карт", "постро"], answer: "🐶 Объекты создаются командой «создать» в блоке Объекты:\n\nОбъекты:\n(создать куб=Стена в 0 1 -5)\n(создать свет=Фонарь в 0 4 0)" },
-      { keywords: ["камер", "мыш", "поворот", "обзор", "смотреть"], answer: "🐶 За вращение головы мышкой отвечает строка:\n\nПоворот камеры:\n(Фиксация камеры=синхрон.движение камеры и мышки)" },
-      { keywords: ["небо", "ночь", "туман", "свет", "атмосфер", "темн"], answer: "🐶 Настроить погоду и освещение можно в блоке Мир:\n\nМир:\n(небо=ночь)\n(туман=густой)\n(освещение=тусклый_фонарь)" }
-    ];
-
-    let currentStep = 0;
-
-    function openScreen(screenId) {
-      document.getElementById('main-menu').style.display = 'none';
-      document.querySelectorAll('.screen').forEach(el => el.style.display = 'none');
-      document.getElementById(screenId).style.display = 'block';
-    }
-
-    function backToMenu() {
-      document.querySelectorAll('.screen').forEach(el => el.style.display = 'none');
-      document.getElementById('main-menu').style.display = 'block';
-    }
-
-    function startTutorial() {
-      currentStep = 0;
-      openScreen('tutorial-screen');
-      renderStep();
-    }
-
-    function changeStep(direction) {
-      currentStep += direction;
-      if (currentStep >= tutorialSteps.length) { backToMenu(); return; }
-      renderStep();
-    }
-
-    function renderStep() {
-      const step = tutorialSteps[currentStep];
-      document.getElementById('step-counter').innerText = `Шаг ${currentStep + 1} из ${tutorialSteps.length}`;
-      document.getElementById('dog-message').innerText = step.text;
-      document.getElementById('tutorial-code').innerText = step.code;
-      document.getElementById('prev-btn').disabled = (currentStep === 0);
-      document.getElementById('next-btn').innerText = (currentStep === tutorialSteps.length - 1) ? "Завершить ✓" : "Далее →";
-    }
-
-    function askQuick(text) {
-      document.getElementById('user-question').value = text;
-      sendQuestion();
-    }
-
-    function sendQuestion() {
-      const input = document.getElementById('user-question');
-      const question = input.value.trim();
-      if (!question) return;
-      addChatMessage(question, 'msg-user');
-      input.value = '';
-      const reply = getByteAnswer(question.toLowerCase());
-      setTimeout(() => addChatMessage(reply, 'msg-bot'), 250);
-    }
-
-    function getByteAnswer(q) {
-      for (const item of byteKnowledge) {
-        if (item.keywords.some(kw => q.includes(kw))) return item.answer;
+    function makeTexCanvas(c1, c2, pattern) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = c1; ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = c2;
+      if (pattern === 'brick') {
+        ctx.fillRect(0, 15, 64, 2); ctx.fillRect(0, 31, 64, 2); ctx.fillRect(0, 47, 64, 2);
+        ctx.fillRect(30, 0, 2, 16); ctx.fillRect(14, 16, 2, 16); ctx.fillRect(46, 16, 2, 16);
+      } else {
+        for (let i = 0; i < 45; i++) ctx.fillRect((i * 17) % 60, (i * 29) % 60, 4, 4);
       }
-      return "🐶 Гав! Пока я знаю про: движение, прыжки, камеру, координаты (цифры), создание стен и дверей, ключи, лаву, очки и освещение. Спроси про что-то из этого!";
+      return c;
     }
 
-    function addChatMessage(text, className) {
+    const catalog = {
+      stone: { label: 'Камень', role: 'floor', code: '', c1: '#6b7280', c2: '#4b5563', pat: 'noise' },
+      water: { label: 'Вода', role: 'floor', code: '', c1: '#0284c7', c2: '#38bdf8', pat: 'noise' },
+      dirt:  { label: 'Земля', role: 'floor', code: '', c1: '#78350f', c2: '#451a03', pat: 'noise' },
+      grass: { label: 'Трава', role: 'floor', code: '', c1: '#15803d', c2: '#22c55e', pat: 'noise' },
+      brick: { label: 'Кирпич', role: 'wall', code: 'СТ', c1: '#991b1b', c2: '#cbd5e1', pat: 'brick' },
+      wood:  { label: 'Дерево', role: 'wall', code: 'ДР', c1: '#854d0e', c2: '#a16207', pat: 'noise' },
+      glass: { label: 'Стекло', role: 'wall', code: 'СК', c1: '#38bdf8', c2: '#e0f2fe', pat: 'noise' },
+      chest: { label: 'Сундук', role: 'prop', code: 'СН', c1: '#b45309', c2: '#78350f', pat: 'noise' },
+      key:   { label: 'Ключ', role: 'item', code: 'КЛ', c1: '#eab308', c2: '#fef08a', pat: 'noise' },
+      door:  { label: 'Выход', role: 'door', code: 'ДВ', c1: '#713f12', c2: '#451a03', pat: 'noise' },
+      lava:  { label: 'Лава', role: 'hazard', code: 'ЛВ', c1: '#dc2626', c2: '#facc15', pat: 'noise' }
+    };
+
+    const steps = [
+      { t: "Гав! В КодХ пишем Раздел: и правила (условие=действие).", c: "Раздел:\n(условие=действие)" },
+      { t: "Ходьба и прыжок задаются в блоке Движение:", c: "Движение:\n(keyW=вперед)\n(keyS=назад)\n(keyA=влево)\n(keyD=вправо)\n(keySpace=прыжок)" },
+      { t: "Обзор мышью:", c: "Поворот камеры:\n(Фиксация камеры=синхрон.движение камеры и мышки)" },
+      { t: "Локации строй в 2D-редакторе в студии — он сам сгенерирует координаты!", c: "Объекты:\n(создать куб=Кирпич в 0 1 -6)" }
+    ];
+    let stepIdx = 0;
+
+    function openScreen(id) { document.getElementById('main-menu').style.display = 'none'; document.querySelectorAll('.screen').forEach(function(e) { e.style.display = 'none'; }); document.getElementById(id).style.display = 'block'; }
+    function backToMenu() { if (document.pointerLockElement) document.exitPointerLock(); openScreen('main-menu'); }
+    function openStudio() { openScreen('studio-screen'); initThreeJS(); runGame3D(); }
+    function startTutorial() { stepIdx = 0; openScreen('tutorial-screen'); renderStep(); }
+    function changeStep(d) { stepIdx = Math.max(0, Math.min(steps.length - 1, stepIdx + d)); renderStep(); }
+    function renderStep() {
+      document.getElementById('step-counter').innerText = 'Шаг ' + (stepIdx + 1) + ' из ' + steps.length;
+      document.getElementById('dog-message').innerText = steps[stepIdx].t;
+      document.getElementById('tutorial-code').innerText = steps[stepIdx].c;
+    }
+    function sendQuestion() {
+      const inp = document.getElementById('user-question'), q = inp.value.trim();
+      if (!q) return;
       const log = document.getElementById('chat-log');
-      const div = document.createElement('div');
-      div.className = `msg ${className}`;
-      div.innerText = text;
-      log.appendChild(div);
+      log.innerHTML += '<div style="color:#60a5fa;">Вы: ' + q + '</div>'; inp.value = '';
+      log.innerHTML += '<div>🐶 Байт: Нажми «Расстановка локации (2D)» в студии, чтобы ставить блоки и текстуры мышкой!</div>';
       log.scrollTop = log.scrollHeight;
     }
-  </script>
 
+    let roomW = 10, roomH = 8, curTool = 'stone', mouseDown = false, gridData = [];
+    function initGrid() { gridData = Array.from({ length: roomH }, function() { return Array(roomW).fill('stone'); }); }
+    function openMapEditor() { if (!gridData.length) initGrid(); document.getElementById('map-modal').style.display = 'flex'; renderPalette(); renderGrid(); }
+    function closeMapEditor() { document.getElementById('map-modal').style.display = 'none'; }
+    function clearRoom() { initGrid(); renderGrid(); }
+    function resizeRoom() {
+      roomW = +document.getElementById('room-w').value; roomH = +document.getElementById('room-h').value;
+      document.getElementById('w-val').innerText = roomW; document.getElementById('h-val').innerText = roomH;
+      initGrid(); renderGrid();
+    }
+    function renderPalette() {
+      const pal = document.getElementById('tool-palette'); pal.innerHTML = '';
+      Object.keys(catalog).forEach(function(id) {
+        const b = document.createElement('button');
+        b.className = 'tool-btn' + (curTool === id ? ' active' : '');
+        b.innerText = catalog[id].label;
+        b.onclick = function() {
+          curTool = id; renderPalette();
+          const box = document.getElementById('tex-preview-box');
+          box.style.background = catalog[id].customImg ? 'url(' + catalog[id].customImg + ') center/cover' : 'repeating-linear-gradient(45deg,' + catalog[id].c1 + ',' + catalog[id].c1 + ' 8px,' + catalog[id].c2 + ' 8px,' + catalog[id].c2 + ' 16px)';
+          document.getElementById('preview-label').innerText = catalog[id].label;
+        };
+        pal.appendChild(b);
+      });
+    }
+    function handleTextureUpload(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      const name = (document.getElementById('custom-name').value.trim() || 'Своя_текстура').replace(/\s+/g, '_');
+      const id = 'cust_' + Date.now();
+      catalog[id] = { label: name, role: document.getElementById('custom-role').value, code: 'СВ', c1: '#4b5563', c2: '#9ca3af', customImg: objUrl };
+      curTool = id; renderPalette();
+    }
+    function renderGrid() {
+      const g = document.getElementById('room-grid');
+      g.style.gridTemplateColumns = 'repeat(' + roomW + ', 26px)'; g.innerHTML = '';
+      for (let y = 0; y < roomH; y++) {
+        for (let x = 0; x < roomW; x++) {
+          const cell = document.createElement('div'), it = catalog[gridData[y][x]] || catalog.stone;
+          cell.className = 'cell';
+          cell.style.background = it.customImg ? 'url(' + it.customImg + ') center/cover' : 'repeating-linear-gradient(45deg,' + it.c1 + ',' + it.c1 + ' 6px,' + it.c2 + ' 6px,' + it.c2 + ' 12px)';
+          cell.innerText = it.code;
+          cell.onmousedown = function() { mouseDown = true; gridData[y][x] = curTool; renderGrid(); };
+          cell.onmouseenter = function() { if (mouseDown) { gridData[y][x] = curTool; renderGrid(); } };
+          g.appendChild(cell);
+        }
+      }
+    }
+    document.addEventListener('mouseup', function() { mouseDown = false; });
+    function applyMapToCode() {
+      let lines = ["Мир:", "(размер комнаты=" + roomW + " на " + roomH + ")", "(гравитация=вкл)", "", "Объекты:"];
+      for (let y = 0; y < roomH; y++) {
+        for (let x = 0; x < roomW; x++) {
+          const id = gridData[y][x]; if (id === 'stone') continue;
+          const it = catalog[id], px = x - Math.floor(roomW / 2), pz = y - roomH;
+          if (it.role === 'floor') lines.push("(текстура пол=" + it.label + " в " + px + " 0 " + pz + ")");
+          else if (it.role === 'wall') lines.push("(создать куб=" + it.label + " в " + px + " 1 " + pz + ")");
+          else if (it.role === 'door') lines.push("(создать дверь=" + it.label + " в " + px + " 1.5 " + pz + ")");
+          else lines.push("(создать предмет=" + it.label + " в " + px + " 1 " + pz + ")");
+        }
+      }
+      lines.push("", "Движение:", "(keyW=вперед)", "(keyS=назад)", "(keyA=влево)", "(keyD=вправо)", "(keySpace=прыжок)", "", "Поворот камеры:", "(Фиксация камеры=синхрон.движение камеры и мышки)", "", "Действие:", "(keyE=player берет)", "(player берет=предмет в инвентаре)");
+      document.getElementById('codex-editor').value = lines.join('\n');
+      closeMapEditor(); runGame3D();
+    }
+
+    let scene, camera, renderer, threeInited = false;
+    let worldMeshes = [], items3D = [], doors3D = [], hazards3D = [], walls3D = [];
+    let inventory = [], keys = {}, gameCfg = {}, yaw = 0, pitch = 0, velY = 0, onGround = true, gameOver = false;
+    const texLoader = new THREE.TextureLoader();
+
+    function getMat(label) {
+      const entry = Object.values(catalog).find(function(c) { return c.label.toLowerCase() === label.toLowerCase(); }) || catalog.stone;
+      if (entry.customImg) return new THREE.MeshStandardMaterial({ map: texLoader.load(entry.customImg) });
+      const tex = new THREE.Texture(makeTexCanvas(entry.c1, entry.c2, entry.pat));
+      tex.needsUpdate = true;
+      return new THREE.MeshStandardMaterial({ map: tex, transparent: label === 'Стекло', opacity: label === 'Стекло' ? 0.55 : 1 });
+    }
+
+    function initThreeJS() {
+      if (threeInited) return;
+      const vp = document.getElementById('viewport-3d');
+      scene = new THREE.Scene(); scene.background = new THREE.Color(0x11151c);
+      camera = new THREE.PerspectiveCamera(75, vp.clientWidth / vp.clientHeight, 0.1, 1000);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(vp.clientWidth, vp.clientHeight);
+      vp.appendChild(renderer.domElement);
+      renderer.domElement.addEventListener('click', function() { if (gameCfg.pointerLock && !gameOver) renderer.domElement.requestPointerLock(); });
+      document.addEventListener('mousemove', function(e) {
+        if (document.pointerLockElement === renderer.domElement && gameCfg.pointerLock) {
+          const sens = (document.getElementById('sens-slider').value || 5) * 0.0004;
+          yaw -= e.movementX * sens; pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * sens));
+          camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+        }
+      });
+      document.addEventListener('keydown', function(e) {
+        keys[e.code] = true;
+        if (e.code === gameCfg.pickupKey) interact3D();
+        if (e.code === gameCfg.jumpKey && onGround && gameCfg.gravity) { velY = 0.16; onGround = false; }
+      });
+      document.addEventListener('keyup', function(e) { keys[e.code] = false; });
+      threeInited = true; animate3D();
+    }
+
+    function addObj(mesh) { scene.add(mesh); worldMeshes.push(mesh); return mesh; }
+
+    function runGame3D() {
+      initThreeJS();
+      worldMeshes.forEach(function(m) { scene.remove(m); });
+      worldMeshes = []; items3D = []; doors3D = []; hazards3D = []; walls3D = []; inventory = [];
+      document.getElementById('hud-inv').innerText = 'пусто'; document.getElementById('game-banner').style.display = 'none'; gameOver = false;
+      const vp = document.getElementById('viewport-3d');
+      renderer.setSize(vp.clientWidth, vp.clientHeight); camera.aspect = vp.clientWidth / vp.clientHeight; camera.updateProjectionMatrix();
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      camera.position.set(0, 1.6, 2); yaw = 0; pitch = 0; camera.rotation.set(0, 0, 0);
+      gameCfg = { move: {}, pointerLock: false, pickupKey: 'KeyE', jumpKey: 'Space', gravity: true, roomW: 16, roomH: 16 };
+
+      document.getElementById('codex-editor').value.split('\n').forEach(function(raw) {
+        const line = raw.trim().replace(/^\(|\)$/g, '');
+        if (!line.includes('=')) return;
+        const parts = line.split('='), left = parts[0].trim(), right = parts[1].trim();
+        if (right === 'вперед') gameCfg.move.f = left;
+        if (right === 'назад') gameCfg.move.b = left;
+        if (right === 'влево') gameCfg.move.l = left;
+        if (right === 'вправо') gameCfg.move.r = left;
+        if (right === 'прыжок') gameCfg.jumpKey = left;
+        if (left === 'Фиксация камеры') gameCfg.pointerLock = true;
+        if (right === 'player берет') gameCfg.pickupKey = left;
+        if (left === 'размер комнаты') { const sz = right.split(' на '); gameCfg.roomW = +sz[0] || 12; gameCfg.roomH = +sz[1] || 12; }
+        if (left === 'текстура пол') {
+          const p = right.split(' в '), c = p[1].split(' ');
+          addObj(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), getMat(p[0]))).position.set(+c[0], 0.05, +c[2]);
+        }
+        if (left === 'создать куб') {
+          const p = right.split(' в '), c = p[1].split(' ');
+          const w = addObj(new THREE.Mesh(new THREE.BoxGeometry(1, 2.2, 1), getMat(p[0])));
+          w.position.set(+c[0], 1.1, +c[2]); walls3D.push(w);
+        }
+        if (left === 'создать дверь') {
+          const p = right.split(' в '), c = p[1].split(' ');
+          const d = addObj(new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 0.25), getMat('Дерево')));
+          d.position.set(+c[0], 1.2, +c[2]); doors3D.push({ mesh: d });
+        }
+        if (left === 'создать предмет') {
+          const p = right.split(' в '), c = p[1].split(' ');
+          if (p[0] === 'Лава') {
+            const l = addObj(new THREE.Mesh(new THREE.BoxGeometry(1, 0.15, 1), getMat('Лава')));
+            l.position.set(+c[0], 0.08, +c[2]); hazards3D.push(l);
+          } else {
+            const obj = addObj(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), getMat(p[0])));
+            obj.position.set(+c[0], 0.8, +c[2]);
+            if (p[0] === 'Ключ') items3D.push({ name: p[0], mesh: obj }); else walls3D.push(obj);
+          }
+        }
+      });
+      const floor = addObj(new THREE.Mesh(new THREE.PlaneGeometry(gameCfg.roomW + 6, gameCfg.roomH + 6), getMat('Камень')));
+      floor.rotation.x = -Math.PI / 2;
+    }
+
+    function interact3D() {
+      for (let i = items3D.length - 1; i >= 0; i--) {
+        if (camera.position.distanceTo(items3D[i].mesh.position) < 2.6) {
+          scene.remove(items3D[i].mesh); inventory.push(items3D[i].name);
+          document.getElementById('hud-inv').innerText = inventory.join(', '); items3D.splice(i, 1);
+        }
+      }
+      doors3D.forEach(function(d) { if (camera.position.distanceTo(d.mesh.position) < 2.8 && inventory.includes('Ключ')) endGame('ПОБЕДА! Дверь открыта!'); });
+    }
+
+    function endGame(text) {
+      gameOver = true; if (document.pointerLockElement) document.exitPointerLock();
+      document.getElementById('banner-text').innerText = text; document.getElementById('game-banner').style.display = 'flex';
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (!renderer || gameOver) return;
+      items3D.forEach(function(it) { it.mesh.rotation.y += 0.03; });
+      const speed = 0.08, dir = new THREE.Vector3();
+      camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize(), oldPos = camera.position.clone();
+      if (keys[gameCfg.move.f]) camera.position.addScaledVector(dir, speed);
+      if (keys[gameCfg.move.b]) camera.position.addScaledVector(dir, -speed);
+      if (keys[gameCfg.move.r]) camera.position.addScaledVector(right, speed);
+      if (keys[gameCfg.move.l]) camera.position.addScaledVector(right, -speed);
+      for (const w of walls3D) {
+        if (Math.abs(camera.position.x - w.position.x) < 0.75 && Math.abs(camera.position.z - w.position.z) < 0.75) { camera.position.x = oldPos.x; camera.position.z = oldPos.z; }
+      }
+      camera.position.y += velY;
+      if (camera.position.y > 1.6) velY -= 0.008; else { camera.position.y = 1.6; velY = 0; onGround = true; }
+      for (const h of hazards3D) {
+        if (Math.hypot(camera.position.x - h.position.x, camera.position.z - h.position.z) < 0.7) endGame('ПРОИГРЫШ! Вы наступили в лаву');
+      }
+      renderer.render(scene, camera);
+    }
+  </script>
 </body>
 </html>
